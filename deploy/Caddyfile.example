@@ -1,0 +1,59 @@
+# 反向代理示例：Caddy 自动 TLS（Let's Encrypt / 内部 CA）
+# 用法：把域名替换为实际域名，证书/邮箱按需调整；Caddy 自动申请与续期证书。
+# 仅暴露控制面（带 token 鉴权）；管理台/指标不要直接对公网开放。
+
+control.example.com {
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:8840
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "no-referrer"
+    }
+    # 若需要从公网访问 /metrics，先加访问控制（默认拒绝）
+    @metrics path /metrics
+    respond @metrics 403
+}
+
+# Agent 会话页（DeepSeek Harness Web，phone-ctl 通过 scripts/agent-web.sh 启动在 8830）。
+# 推荐单独子域名（cookie Path=/ 无需改写）：启动 agent-web 时设置
+#   PHONECTL_AGENT_PUBLIC_URL=https://agent.example.com/  PHONECTL_AGENT_TRUSTED_HOSTS=agent.example.com
+# 若必须挂同源前缀（https://control.example.com/agent/），反代需：保留 Host、剥离 /agent 前缀、转发 Upgrade、
+# 并把 DSH 下发的 cookie Path=/ 改写为 Path=/agent/（参见已安装 npm 包内 docs/user/guide/public-deployments.zh.md）。
+agent.example.com {
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:8830
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "no-referrer"
+    }
+}
+
+# 管理台与管理 API：只允许内网/跳板机，建议再加 basic_auth
+admin.internal.example.com {
+    encode zstd gzip
+    basic_auth {
+        # 密码哈希用 `caddy hash-password --plaintext 'xxx'` 生成
+        admin $2a$14$REPLACE_WITH_CADDY_HASH
+    }
+    handle_path /cloud/* {
+        reverse_proxy 127.0.0.1:8853
+    }
+    handle_path /billing/* {
+        reverse_proxy 127.0.0.1:8854
+    }
+    handle_path /audit/* {
+        reverse_proxy 127.0.0.1:8855
+    }
+    handle_path /market/* {
+        reverse_proxy 127.0.0.1:8856
+    }
+    handle_path /licensing/* {
+        reverse_proxy 127.0.0.1:8852
+    }
+    handle {
+        respond "not found" 404
+    }
+}

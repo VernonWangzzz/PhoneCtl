@@ -1,0 +1,183 @@
+# phone-ctl Helm values（单机 SQLite 形态：所有数据落在共享 PVC /data）
+nameOverride: ""
+fullnameOverride: ""
+
+image:
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# 令牌：生产必须用 existingSecret（预建 Secret 的键名为下列环境变量名）；
+# 直接填 values 仅适合本地/演示，避免把明文提交进 git。
+tokens:
+  existingSecret: ""
+  phonectlToken: "change-me-control-token"
+  scriptKey: "change-me-script-key"
+  cloudAdminToken: "change-me-cloud-admin-token"
+  billingAdminToken: "change-me-billing-admin-token"
+  billingWebhookSecret: "change-me-webhook-secret"
+  auditAdminToken: "change-me-audit-admin-token"
+  licenseAdminToken: "change-me-license-admin-token"
+  marketAdminToken: "change-me-market-admin-token"
+  deepseekApiKey: ""
+
+persistence:
+  enabled: true
+  existingClaim: ""
+  size: 1Gi
+  storageClass: ""
+  accessModes:
+    - ReadWriteOnce
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  host: phonectl.local
+  tls:
+    enabled: false
+    secretName: ""
+
+# 7 个组件：与 docker-compose.yml 对齐（控制面 + 6 服务）
+components:
+  control:
+    replicas: 1
+    image:
+      repository: phone-ctl
+      tag: "0.1.0"
+    port: 8840
+    extraPorts:
+      - name: mcp
+        port: 8841
+    command: ["python", "-m", "phonectl", "serve"]
+    data: true
+    env:
+      - name: PHONECTL_HOST
+        value: "0.0.0.0"
+      - name: PHONECTL_HTTP_PORT
+        value: "8840"
+      - name: PHONECTL_MCP_PORT
+        value: "8841"
+      - name: PHONECTL_DATA
+        value: "/data"
+      - name: PHONECTL_CLOUD_DB
+        value: "/data/tenants.db"
+      - name: PHONECTL_AUDIT_DB
+        value: "/data/audit.db"
+      - name: PHONECTL_VISION_URL
+        value: "http://{{ include \"phone-ctl.fullname\" . }}-vision:8850"
+      - name: DEEPSEEK_BASE_URL
+        value: "https://api.deepseek.com"
+    secrets: [PHONECTL_TOKEN, PHONECTL_SCRIPT_KEY, DEEPSEEK_API_KEY]
+  vision:
+    replicas: 1
+    image:
+      repository: phonectl-vision
+      tag: "0.3.0"
+    port: 8850
+    command: ["python", "-m", "services.vision.app"]
+    data: false
+    env:
+      - name: PHONECTL_VISION_HOST
+        value: "0.0.0.0"
+      - name: PHONECTL_VISION_PORT
+        value: "8850"
+      - name: PHONECTL_VISION_WARMUP
+        value: "1"
+      - name: PHONECTL_YOLO_MODEL
+        value: "/models/yolox_tiny.onnx"
+    secrets: []
+  cloud:
+    replicas: 1
+    image:
+      repository: phone-ctl
+      tag: "0.1.0"
+    port: 8853
+    command: ["python", "-m", "services.cloud.app"]
+    data: true
+    env:
+      - name: PHONECTL_CLOUD_HOST
+        value: "0.0.0.0"
+      - name: PHONECTL_CLOUD_PORT
+        value: "8853"
+      - name: PHONECTL_CLOUD_DB
+        value: "/data/tenants.db"
+      - name: PHONECTL_AUDIT_DB
+        value: "/data/audit.db"
+    secrets: [PHONECTL_CLOUD_ADMIN_TOKEN, PHONECTL_AUDIT_ADMIN_TOKEN]
+  billing:
+    replicas: 1
+    image:
+      repository: phone-ctl
+      tag: "0.1.0"
+    port: 8854
+    command: ["python", "-m", "services.billing.app"]
+    data: true
+    env:
+      - name: PHONECTL_BILLING_HOST
+        value: "0.0.0.0"
+      - name: PHONECTL_BILLING_PORT
+        value: "8854"
+      - name: PHONECTL_BILLING_DB
+        value: "/data/billing.db"
+      - name: PHONECTL_TENANT_DB
+        value: "/data/tenants.db"
+      - name: PHONECTL_AUDIT_DB
+        value: "/data/audit.db"
+    secrets: [PHONECTL_BILLING_ADMIN_TOKEN, PHONECTL_BILLING_WEBHOOK_SECRET]
+  audit:
+    replicas: 1
+    image:
+      repository: phone-ctl
+      tag: "0.1.0"
+    port: 8855
+    command: ["python", "-m", "services.audit.app"]
+    data: true
+    env:
+      - name: PHONECTL_AUDIT_HOST
+        value: "0.0.0.0"
+      - name: PHONECTL_AUDIT_PORT
+        value: "8855"
+      - name: PHONECTL_AUDIT_DB
+        value: "/data/audit.db"
+      - name: PHONECTL_AUDIT_ALERT_RULES
+        value: ""
+      - name: PHONECTL_AUDIT_ALERT_WEBHOOK
+        value: ""
+    secrets: [PHONECTL_AUDIT_ADMIN_TOKEN]
+  licensing:
+    replicas: 1
+    image:
+      repository: phone-ctl
+      tag: "0.1.0"
+    port: 8852
+    command: ["python", "-m", "services.licensing.app"]
+    data: true
+    env:
+      - name: PHONECTL_LICENSE_HOST
+        value: "0.0.0.0"
+      - name: PHONECTL_LICENSE_PORT
+        value: "8852"
+      - name: PHONECTL_LICENSE_DB
+        value: "/data/licensing.db"
+    secrets: [PHONECTL_LICENSE_ADMIN_TOKEN, PHONECTL_SCRIPT_HMAC_SECRET]
+  market:
+    replicas: 1
+    image:
+      repository: phone-ctl
+      tag: "0.1.0"
+    port: 8856
+    command: ["python", "-m", "services.market.app"]
+    data: true
+    env:
+      - name: PHONECTL_MARKET_HOST
+        value: "0.0.0.0"
+      - name: PHONECTL_MARKET_PORT
+        value: "8856"
+      - name: PHONECTL_MARKET_DB
+        value: "/data/market.db"
+    secrets: [PHONECTL_MARKET_ADMIN_TOKEN]
+
+resources: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}

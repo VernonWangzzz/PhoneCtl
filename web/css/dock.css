@@ -1,0 +1,51 @@
+/* dock.css — 右侧 tab dock 与各面板内部布局。 */
+.dock-tabs {
+  display: flex; gap: 2px; padding: 6px; border-bottom: 1px solid var(--line);
+  flex-wrap: nowrap; align-items: center; overflow-x: auto; white-space: nowrap;
+  scrollbar-width: none;
+}
+.dock-tabs::-webkit-scrollbar { display: none; }
+.dock-tabs [role="tab"] {
+  background: transparent; border: 1px solid transparent; color: var(--mut);
+  padding: 5px 8px; border-radius: var(--r-sm); cursor: pointer; font-size: var(--fs-sm);
+  display: inline-flex; gap: 4px; align-items: center;
+}
+.dock-tabs [role="tab"]:hover { color: var(--fg); background: var(--panel-2); }
+.dock-tabs [role="tab"][aria-selected="true"] { color: var(--fg); background: var(--panel-2); border-color: var(--line-2); }
+.dock-tabs #dockToggle { margin-left: auto; }
+
+.dock-panels { flex: 1 1 auto; overflow: auto; padding: var(--sp-3); }
+.dock-panel { display: none; }
+.dock-panel.active { display: block; }
+.dock-panel h3:first-child { margin-top: 0; }
+
+/* 流程卡 */
+.flow-card { border: 1px solid var(--line); border-radius: var(--r-md); padding: 10px; background: var(--bg-elev); margin-bottom: var(--sp-2); }
+.flow-card .fc-head { display: flex; gap: 6px; align-items: center; }
+.flow-card .fc-name { font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flow-card .fc-desc { color: var(--mut); font-size: var(--fs-sm); margin: 4px 0 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.flow-card .fc-desc.open { -webkit-line-clamp: none; display: block; }
+.flow-card .fc-actions { display: flex; gap: 6px; align-items: center; }
+
+/* 运行时间线 */
+.run-card { border: 1px solid var(--line); border-radius: var(--r-md); padding: 10px; background: var(--bg-elev); margin-bottom: var(--sp-2); }
+.run-head { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+.run-head b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 48%; }
+.run-head .mono { font-size: 11px; overflow-wrap: anywhere; }
+.run-step { display: flex; gap: 8px; align-items: baseline; font-size: var(--fs-sm); padding: 3px 0; border-bottom: 1px dashed var(--line); }
+.run-step .st-ok { color: var(--ok); }
+.run-step .st-fail { color: var(--err); }
+.run-step .st-idx { color: var(--mut); font-family: var(--mono); min-width: 22px; }
+.run-step .st-op { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.run-step .st-time { color: var(--mut); font-family: var(--mono); }
+.run-foot { margin-top: 6px; font-size: var(--fs-sm); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+/* 其它面板表单 */
+.dock-panel .field { width: 100%; }
+.dock-panel .field + .field { margin-top: 6px; }
+.dock-panel .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.dock-panel .list { margin-top: 6px; max-height: 200px; overflow: auto; font-size: var(--fs-sm); }
+.dock-panel .list-row { display: flex; gap: 6px; align-items: center; padding: 4px 2px; border-bottom: 1px solid var(--line); }
+.dock-panel .list-row .grow { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.dock-panel .sched-row { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 6px 8px; margin-bottom: 4px; }
+.dock-panel .chat-line { font-size: var(--fs-sm); white-space: pre-wrap; word-break: break-word; padding: 1px 0; }

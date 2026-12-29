@@ -1,0 +1,196 @@
+{
+  "version": 1,
+  "note": "内置二进制资产锁文件（adb / ffmpeg / node / yolox 模型；darwin-arm64 与 windows-x86_64）。third_party/bin/ 不入 git；packaging/desktop/fetch_bins.py 按本文件下载并校验 sha256。",
+  "assets": [
+    {
+      "name": "adb",
+      "platform": "darwin-arm64",
+      "version": "37.0.4",
+      "kind": "archive",
+      "url": "https://dl.google.com/android/repository/platform-tools_r37.0.4-darwin.zip",
+      "archive_sha256": "afc79bd65189cd57bbd55ee86cecbf5ceac7df986eb44c089fe20b2797112045",
+      "archive_size": 16602139,
+      "license": "Apache-2.0",
+      "source": "https://developer.android.com/tools/releases/platform-tools",
+      "files": [
+        {
+          "path": "adb",
+          "member": "platform-tools/adb",
+          "sha256": "4b33aa705f7c9ac99b8bf10fa145f92569ba23289cabeab5ab4b03b63ccfc1ba",
+          "exec": true
+        },
+        {
+          "path": "NOTICE.txt",
+          "member": "platform-tools/NOTICE.txt",
+          "sha256": "4bb69d666c27e0d020613e9add9dbe3881aa826b6c4e3641821835616bf76ffb"
+        }
+      ]
+    },
+    {
+      "name": "ffmpeg",
+      "platform": "darwin-arm64",
+      "version": "7.1-lgpl-minimal",
+      "kind": "build",
+      "build_script": "tools/build-ffmpeg-macos.sh",
+      "url": "https://ffmpeg.org/releases/ffmpeg-7.1.tar.xz",
+      "archive_sha256": "40973d44970dbc83ef302b0609f2e74982be2d85916dd2ee7472d30678a7abe6",
+      "license": "LGPL-2.1-or-later",
+      "source": "https://ffmpeg.org/",
+      "note": "自建 LGPL 静态版（--disable-gpl --disable-nonfree），只留 h264 解码 + mjpeg 编码 + scale/format + pipe；因不同 clang 产物哈希不同，enforce_sha256=false。",
+      "enforce_sha256": false,
+      "files": [
+        {
+          "path": "ffmpeg",
+          "sha256": "f23b30a01a90542ffe43c5d455fc4ee85c897802007f857fb4b07381db4d0988",
+          "exec": true
+        },
+        {
+          "path": "COPYING.LGPLv2.1",
+          "sha256": "b634ab5640e258563c536e658cad87080553df6f34f62269a21d554844e58bfe"
+        }
+      ]
+    },
+    {
+      "name": "node",
+      "platform": "darwin-arm64",
+      "version": "24.22.3",
+      "kind": "archive",
+      "url": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-darwin-arm64.tar.gz",
+      "archive_sha256": "ff6e17d4874b76d272212b908cc020d6e815fba5a6c7eaaa06add725840307fd",
+      "archive_size": 53084299,
+      "license": "MIT",
+      "source": "https://nodejs.org/dist/v24.22.3/",
+      "note": "只取 bin/node（+ LICENSE）；host-js（Node 桥）与 Agent 会话页（DSH Web，engines 要求 ^24.22.3 || >=26.13.1）需要；随包内置后用户机器不需装 Node。",
+      "files": [
+        {
+          "path": "node",
+          "member": "node-v24.22.3-darwin-arm64/bin/node",
+          "sha256": "ba7073582822078d8c90bca3facacc46690bc5366fab4b815aeef9148cd6e854",
+          "exec": true
+        },
+        {
+          "path": "LICENSE.node.txt",
+          "member": "node-v24.22.3-darwin-arm64/LICENSE",
+          "sha256": "5888dbb9a1d2b18f2c3e6c5f6af1b39de658372b402a0577b002777f14c62ace"
+        }
+      ]
+    },
+    {
+      "name": "yolox_tiny",
+      "platform": "darwin-arm64",
+      "version": "0.1.1rc0",
+      "kind": "file",
+      "url": "https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_tiny.onnx",
+      "license": "Apache-2.0",
+      "source": "https://github.com/Megvii-BaseDetection/YOLOX",
+      "note": "视觉服务 YOLOX-Tiny 检测模型（随包内置，内置视觉服务默认用它）",
+      "files": [
+        {
+          "path": "models/yolox_tiny.onnx",
+          "sha256": "427cc366d34e27ff7a03e2899b5e3671425c262ea2291f88bb942bc1cc70b0f7"
+        }
+      ]
+    },
+    {
+      "name": "adb",
+      "platform": "windows-x86_64",
+      "version": "37.0.4",
+      "kind": "archive",
+      "url": "https://dl.google.com/android/repository/platform-tools_r37.0.4-win.zip",
+      "license": "Apache-2.0",
+      "source": "https://developer.android.com/tools/releases/platform-tools",
+      "note": "Windows 版 adb（adb.exe + AdbWinApi/AdbWinUsbApi 两个 DLL 必带）+ NOTICE",
+      "archive_sha256": "03970b47fa3fa4115287c1ed1a47226bbee4d7af467abf42b31ddcdbac02722a",
+      "archive_size": 8186951,
+      "files": [
+        {
+          "path": "adb.exe",
+          "member": "platform-tools/adb.exe",
+          "sha256": "850de62ff164027a78f23f4ff3e38b1c0b697d84b3271e72f27c345aac02bb5a",
+          "exec": true
+        },
+        {
+          "path": "AdbWinApi.dll",
+          "member": "platform-tools/AdbWinApi.dll",
+          "sha256": "440711d973a1bec0aa50ba6cc9092c6b20fcc9cabbd96774630ef1eaa3f93e9f"
+        },
+        {
+          "path": "AdbWinUsbApi.dll",
+          "member": "platform-tools/AdbWinUsbApi.dll",
+          "sha256": "fbdd4b8e9646df7c8bfbefae742727feb0ec23a364c33885de62dab86af902a5"
+        },
+        {
+          "path": "NOTICE.txt",
+          "member": "platform-tools/NOTICE.txt",
+          "sha256": "50ba5419a9e1f9e1236dec2aabb18c0a179d225e29155567c9b0baf2fc94a302"
+        }
+      ]
+    },
+    {
+      "name": "ffmpeg",
+      "platform": "windows-x86_64",
+      "version": "8.1.4-49-gaa9f7a5289-win64-lgpl",
+      "kind": "archive",
+      "url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-27-12-42/ffmpeg-n8.1.4-49-gaa9f7a5289-win64-lgpl-8.1.zip",
+      "license": "LGPL-2.1-or-later",
+      "source": "https://github.com/BtbN/FFmpeg-Builds",
+      "note": "BtbN 官方 win64 LGPL 静态构建（钉死 autobuild tag 保证 sha256 稳定）；只取 ffmpeg.exe + LICENSE.txt",
+      "archive_sha256": "ae34a86fcfe3f81ecbe611890fd3bcc77ce0f9cf2005dedac19d5d14fd8297b5",
+      "archive_size": 171421130,
+      "files": [
+        {
+          "path": "ffmpeg.exe",
+          "member": "ffmpeg-n8.1.4-49-gaa9f7a5289-win64-lgpl-8.1/bin/ffmpeg.exe",
+          "sha256": "066971cfe269bf97351ced1385034254b8afd1c958607351a68b0d3b5a54829e",
+          "exec": true
+        },
+        {
+          "path": "LICENSE.ffmpeg.txt",
+          "member": "ffmpeg-n8.1.4-49-gaa9f7a5289-win64-lgpl-8.1/LICENSE.txt",
+          "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768"
+        }
+      ]
+    },
+    {
+      "name": "node",
+      "platform": "windows-x86_64",
+      "version": "22.19.0",
+      "kind": "archive",
+      "url": "https://nodejs.org/dist/v22.19.0/node-v22.19.0-win-x64.zip",
+      "license": "MIT",
+      "source": "https://nodejs.org/dist/v22.19.0/",
+      "note": "Windows 版 node.exe（+ LICENSE）；host-js / Agent 会话页需要",
+      "archive_sha256": "ea3fad0e67a991d8477d8c01344b56e69c676ccb733f065b22436994b1253f86",
+      "archive_size": 35424607,
+      "files": [
+        {
+          "path": "node.exe",
+          "member": "node-v22.19.0-win-x64/node.exe",
+          "sha256": "995a3fb3cefad590cd3f4b321532a4b9582fb9c6575320ed2e3e894caac3e362",
+          "exec": true
+        },
+        {
+          "path": "LICENSE.node.txt",
+          "member": "node-v22.19.0-win-x64/LICENSE",
+          "sha256": "339c50294da6a84322dcbe7285b57b248123bd4d9e37a2f72d68d5abf2574783"
+        }
+      ]
+    },
+    {
+      "name": "yolox_tiny",
+      "platform": "windows-x86_64",
+      "version": "0.1.1rc0",
+      "kind": "file",
+      "url": "https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_tiny.onnx",
+      "license": "Apache-2.0",
+      "source": "https://github.com/Megvii-BaseDetection/YOLOX",
+      "note": "视觉服务 YOLOX-Tiny 检测模型（随包内置，内置视觉服务默认用它）",
+      "files": [
+        {
+          "path": "models/yolox_tiny.onnx",
+          "sha256": "427cc366d34e27ff7a03e2899b5e3671425c262ea2291f88bb942bc1cc70b0f7"
+        }
+      ]
+    }
+  ]
+}

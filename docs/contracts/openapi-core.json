@@ -1,0 +1,415 @@
+{
+  "info_title": "phone-ctl",
+  "openapi": "3.1.0",
+  "paths": {
+    "/": [
+      "get"
+    ],
+    "/agents": [
+      "get"
+    ],
+    "/agents/{agent_id}": [
+      "get"
+    ],
+    "/agents/{agent_id}/call": [
+      "post"
+    ],
+    "/agents/{agent_id}/event": [
+      "post"
+    ],
+    "/agents/{agent_id}/events": [
+      "get"
+    ],
+    "/agents/{agent_id}/events/stream": [
+      "get"
+    ],
+    "/agents/{agent_id}/scripts": [
+      "get"
+    ],
+    "/agents/{agent_id}/scripts/run": [
+      "post"
+    ],
+    "/agents/{agent_id}/scripts/{script_id}": [
+      "get"
+    ],
+    "/agents/{agent_id}/scripts/{script_id}/start": [
+      "post"
+    ],
+    "/agents/{agent_id}/scripts/{script_id}/stop": [
+      "post"
+    ],
+    "/api/chat": [
+      "post"
+    ],
+    "/debug/agents/stream": [
+      "get"
+    ],
+    "/debug/pumps": [
+      "get"
+    ],
+    "/designer": [
+      "get"
+    ],
+    "/devices": [
+      "get"
+    ],
+    "/devices/{device_id}/alias": [
+      "delete",
+      "put"
+    ],
+    "/devices/{device_id}/observe": [
+      "get"
+    ],
+    "/devices/{device_id}/repair": [
+      "post"
+    ],
+    "/devices/{device_id}/screenshot": [
+      "get"
+    ],
+    "/devices/{device_id}/stream": [
+      "get"
+    ],
+    "/devices/{device_id}/swipe": [
+      "post"
+    ],
+    "/devices/{device_id}/tap": [
+      "post"
+    ],
+    "/devices/{device_id}/tap-text": [
+      "post"
+    ],
+    "/devices/{device_id}/type": [
+      "post"
+    ],
+    "/flows": [
+      "get"
+    ],
+    "/flows/save": [
+      "post"
+    ],
+    "/flows/validate": [
+      "post"
+    ],
+    "/flows/{name}": [
+      "get"
+    ],
+    "/flows/{name}/run": [
+      "post"
+    ],
+    "/groups": [
+      "get"
+    ],
+    "/groups/{group}/actions": [
+      "post"
+    ],
+    "/groups/{group}/run": [
+      "post"
+    ],
+    "/groups/{group}/scripts/run": [
+      "post"
+    ],
+    "/groups/{group}/scripts/stop": [
+      "post"
+    ],
+    "/groups/{name}": [
+      "delete",
+      "put"
+    ],
+    "/health": [
+      "get"
+    ],
+    "/record/start": [
+      "post"
+    ],
+    "/record/status": [
+      "get"
+    ],
+    "/record/stop": [
+      "post"
+    ],
+    "/remote/agents": [
+      "get"
+    ],
+    "/remote/agents/{agent_id}/call": [
+      "post"
+    ],
+    "/remote/agents/{agent_id}/devices": [
+      "get"
+    ],
+    "/runs/diff": [
+      "post"
+    ],
+    "/runs/{run_id}": [
+      "get"
+    ],
+    "/runs/{run_id}/events": [
+      "get"
+    ],
+    "/runs/{run_id}/report.md": [
+      "get"
+    ],
+    "/schedules": [
+      "get",
+      "post"
+    ],
+    "/schedules/{name}": [
+      "delete"
+    ],
+    "/schedules/{name}/run": [
+      "post"
+    ],
+    "/ui-templates": [
+      "get",
+      "post"
+    ],
+    "/ui-templates/{tid}": [
+      "delete",
+      "get"
+    ],
+    "/web/{path}": [
+      "get"
+    ]
+  },
+  "schemas": {
+    "AgentScriptRunIn": {
+      "properties": [
+        "encrypt",
+        "params",
+        "script_id",
+        "source",
+        "timeout_ms",
+        "wait_s"
+      ],
+      "required": []
+    },
+    "AliasIn": {
+      "properties": [
+        "alias"
+      ],
+      "required": []
+    },
+    "ChatIn": {
+      "properties": [
+        "device_id",
+        "devices",
+        "dry_run",
+        "goal",
+        "max_devices",
+        "max_steps",
+        "max_tokens",
+        "template"
+      ],
+      "required": []
+    },
+    "DiffIn": {
+      "properties": [
+        "a",
+        "b"
+      ],
+      "required": [
+        "a",
+        "b"
+      ]
+    },
+    "FlowSaveIn": {
+      "properties": [
+        "flow",
+        "flows",
+        "name"
+      ],
+      "required": [
+        "flow",
+        "name"
+      ]
+    },
+    "FlowValidateIn": {
+      "properties": [
+        "flow"
+      ],
+      "required": [
+        "flow"
+      ]
+    },
+    "GroupActionIn": {
+      "properties": [
+        "action",
+        "device_ids",
+        "jitter_ms",
+        "max_workers",
+        "params"
+      ],
+      "required": [
+        "action",
+        "device_ids"
+      ]
+    },
+    "GroupRunIn": {
+      "properties": [
+        "device_ids",
+        "flow",
+        "flows",
+        "jitter_ms",
+        "max_workers",
+        "vars"
+      ],
+      "required": [
+        "flow"
+      ]
+    },
+    "GroupSaveIn": {
+      "properties": [
+        "append",
+        "device_ids"
+      ],
+      "required": []
+    },
+    "GroupScriptRunIn": {
+      "properties": [
+        "device_ids",
+        "encrypt",
+        "jitter_ms",
+        "max_workers",
+        "params",
+        "script_id",
+        "source",
+        "timeout_ms",
+        "wait_s"
+      ],
+      "required": []
+    },
+    "GroupScriptStopIn": {
+      "properties": [
+        "device_ids",
+        "script_id"
+      ],
+      "required": [
+        "script_id"
+      ]
+    },
+    "HTTPValidationError": {
+      "properties": [
+        "detail"
+      ],
+      "required": []
+    },
+    "RecordStopIn": {
+      "properties": [
+        "name"
+      ],
+      "required": []
+    },
+    "RemoteCallIn": {
+      "properties": [
+        "method",
+        "params",
+        "timeout"
+      ],
+      "required": [
+        "method"
+      ]
+    },
+    "RunIn": {
+      "properties": [
+        "device_id",
+        "flows",
+        "vars"
+      ],
+      "required": []
+    },
+    "ScheduleIn": {
+      "properties": [
+        "cron",
+        "device_id",
+        "devices",
+        "dry_run",
+        "flow",
+        "flows",
+        "goal",
+        "interval",
+        "kind",
+        "max_devices",
+        "max_steps",
+        "max_tokens",
+        "name",
+        "template",
+        "variables"
+      ],
+      "required": [
+        "name"
+      ]
+    },
+    "SwipeIn": {
+      "properties": [
+        "duration_ms",
+        "norm",
+        "x1",
+        "x2",
+        "y1",
+        "y2"
+      ],
+      "required": [
+        "x1",
+        "x2",
+        "y1",
+        "y2"
+      ]
+    },
+    "TapIn": {
+      "properties": [
+        "label",
+        "norm",
+        "x",
+        "y"
+      ],
+      "required": [
+        "x",
+        "y"
+      ]
+    },
+    "TapTextIn": {
+      "properties": [
+        "by",
+        "target"
+      ],
+      "required": [
+        "target"
+      ]
+    },
+    "TypeIn": {
+      "properties": [
+        "text"
+      ],
+      "required": [
+        "text"
+      ]
+    },
+    "UiTemplateIn": {
+      "properties": [
+        "css",
+        "height",
+        "html",
+        "id",
+        "js",
+        "name",
+        "width"
+      ],
+      "required": [
+        "name"
+      ]
+    },
+    "ValidationError": {
+      "properties": [
+        "ctx",
+        "input",
+        "loc",
+        "msg",
+        "type"
+      ],
+      "required": [
+        "loc",
+        "msg",
+        "type"
+      ]
+    }
+  }
+}

@@ -1,0 +1,65 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+dist/
+.hermes/
+var/
+runs/
+*.log
+.idea/
+.DS_Store
+.env
+
+# Android Agent 构建产物 / 本地配置
+agents/android/local.properties
+agents/android/.gradle/
+agents/android/**/build/
+packaging/android/keystores/
+
+# 内置二进制（按 packaging/desktop/bins.lock.json 由 fetch_bins.py 获取）
+third_party/bin/
+packaging/desktop/electron/node_modules/
+packaging/desktop/electron/out/
+# 打包版 Agent 会话页运行时（prepare_agent.py 从 npm 安装；不入 git）
+packaging/desktop/agent/dsh/
+
+# 上游 dsh 源码副本（仅 UPSTREAM.md 与 phone-ctl 客户端插件源码入库）
+third_party/dsh/*
+!third_party/dsh/UPSTREAM.md
+!third_party/dsh/packages/
+third_party/dsh/packages/*
+!third_party/dsh/packages/client/
+third_party/dsh/packages/client/*
+!third_party/dsh/packages/client/ui-phone-ctl/
+third_party/dsh/packages/client/ui-phone-ctl/*
+!third_party/dsh/packages/client/ui-phone-ctl/src/
+third_party/dsh/packages/client/ui-phone-ctl/src/*
+!third_party/dsh/packages/client/ui-phone-ctl/src/client/
+third_party/dsh/packages/client/ui-phone-ctl/src/client/*
+!third_party/dsh/packages/client/ui-phone-ctl/src/client/index.ts
+!third_party/dsh/packages/client/ui-phone-ctl/src/index.ts
+!third_party/dsh/packages/client/ui-phone-ctl/package.json
+!third_party/dsh/packages/client/ui-phone-ctl/tsconfig.json
+!third_party/dsh/packages/client/ui-phone-ctl/tsconfig.client.json
+!third_party/dsh/packages/client/ui-phone-ctl/tsconfig.host.json
+!third_party/dsh/packages/client/ui-phone-ctl/tsdown.config.ts
+!third_party/dsh/packages/bundle/
+third_party/dsh/packages/bundle/*
+!third_party/dsh/packages/bundle/web-app/
+third_party/dsh/packages/bundle/web-app/*
+!third_party/dsh/packages/bundle/web-app/package.json
+!third_party/dsh/tsconfig.client.json
+!third_party/dsh/tsconfig.host.json
+!third_party/dsh/pnpm-lock.yaml
+
+# 其它本地产物
+*.egg-info/
+.kotlin/
+.gradle/
+local.properties
+
+# 密钥与授权签发数据绝不入库
+license-keys.tar.gz
+license-private.pem
+*.pem

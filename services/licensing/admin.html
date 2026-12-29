@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>phone-ctl License 管理台</title>
+<style>
+  :root{color-scheme:dark;--bg:#0f141a;--panel:#161d26;--border:#2a3543;--text:#e6edf5;--muted:#8b9bb0;--accent:#3b82f6}
+  *{box-sizing:border-box}body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;background:var(--bg);color:var(--text)}
+  header{display:flex;gap:10px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--border);background:var(--panel);position:sticky;top:0;z-index:2;flex-wrap:wrap}
+  header h1{font-size:16px;margin:0 12px 0 0}input,select,textarea,button{font:inherit;color:var(--text);background:#0d131a;border:1px solid var(--border);border-radius:6px;padding:6px 9px}
+  textarea{width:100%;min-height:64px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+  button{cursor:pointer;background:#1d2633}button.primary{background:var(--accent);border-color:var(--accent);color:#fff}button.small{padding:2px 7px;font-size:12px}
+  main{padding:16px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(430px,1fr));gap:14px;max-width:1400px;align-items:start}
+  .panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px}.panel h2{font-size:14px;margin:0 0 8px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}.row label{color:var(--muted);font-size:12px;display:flex;gap:4px;align-items:center}
+  .row input[type=number]{width:90px}.muted{color:var(--muted)}.err{color:#fca5a5;white-space:pre-wrap}.ok{color:#86efac}
+  pre{background:#0c1320;border:1px solid var(--border);border-radius:6px;padding:8px;overflow:auto;max-height:260px;margin:6px 0 0;font-size:12px}
+  .badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--border);margin-right:6px}
+  .badge.on{color:#86efac;border-color:#166534;background:#0f2919}.badge.off{color:#fca5a5;border-color:#7f1d1d;background:#2b1212}
+  .secret{background:#0c1b2f;border:1px dashed #2563eb;border-radius:6px;padding:8px;margin:8px 0;word-break:break-all}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;word-break:break-all}
+  table{width:100%;border-collapse:collapse;font-size:12px}th,td{border-bottom:1px solid var(--border);padding:5px 6px;text-align:left;vertical-align:top}
+  th{color:var(--muted);font-weight:500}td .mono{font-size:11px}
+  .st{display:inline-block;padding:1px 7px;border-radius:999px;border:1px solid var(--border);font-size:11px}
+  .st.active{color:#86efac;border-color:#166534;background:#0f2919}.st.expiring{color:#fde68a;border-color:#92400e;background:#2b2110}
+  .st.expired{color:#fca5a5;border-color:#7f1d1d;background:#2b1212}.st.revoked{color:#fca5a5;border-color:#7f1d1d;background:#2b1212}
+</style>
+</head>
+<body>
+<header>
+  <h1>phone-ctl License 管理台</h1>
+  <button id="refreshHealthBtn" class="small">刷新状态</button>
+  <span id="healthBadges" class="muted">加载中…</span>
+  <span class="muted">Ed25519 离线 License + 在线激活/心跳（8852）</span>
+</header>
+<main>
+  <div class="panel">
+    <h2>校验 License（/verify）</h2>
+    <textarea id="verifyToken" placeholder="PCL1.xxx.yyy"></textarea>
+    <div class="row" style="margin-top:6px">
+      <label>device_code（可选） <input id="verifyDevice" placeholder="DEV-1" style="width:150px"></label>
+      <button id="verifyBtn" class="primary">校验</button>
+    </div>
+    <pre id="verifyOut" class="muted">—</pre>
+  </div>
+
+  <div class="panel">
+    <h2>签发 License（/issue，需服务端配置私钥）</h2>
+    <div class="row">
+      <label>device_code <input id="issueDevice" placeholder="DEV-1" style="width:140px"></label>
+      <label>plan <input id="issuePlan" value="pro" style="width:90px"></label>
+      <label>days <input id="issueDays" type="number" min="1" value="30" style="width:80px"></label>
+    </div>
+    <div class="row">
+      <label>features <input id="issueFeatures" placeholder="android,scripts" style="width:200px"></label>
+      <label>max_devices <input id="issueDevices" type="number" min="1" value="1" style="width:80px"></label>
+      <label>max_concurrency <input id="issueConc" type="number" min="1" value="1" style="width:80px"></label>
+      <button id="issueBtn" class="primary">签发</button>
+    </div>
+    <div id="issueBox" class="secret" style="display:none"></div>
+    <pre id="issueOut" class="muted">—</pre>
+  </div>
+
+  <div class="panel" style="grid-column:1/-1">
+    <h2>许可证列表（/licenses）· 续期 / 吊销</h2>
+    <div class="row">
+      <label>device_code <input id="licDevice" placeholder="DEV-1" style="width:140px"></label>
+      <label>状态 <select id="licStatus">
+        <option value="">全部</option><option value="active">active</option>
+        <option value="expiring">expiring（≤7 天）</option><option value="expired">expired</option>
+        <option value="revoked">revoked</option></select></label>
+      <label>关键字 <input id="licQ" placeholder="jti / 设备码 / 套餐" style="width:170px"></label>
+      <button id="licRefreshBtn" class="primary">刷新列表</button>
+      <label>续期天数 <input id="licRenewDays" type="number" min="1" value="30" style="width:70px"></label>
+      <label>吊销原因 <input id="licRevokeReason" value="manual" style="width:120px"></label>
+      <span id="licSummary" class="muted"></span>
+    </div>
+    <div id="licList" class="muted">加载中…</div>
+    <div id="renewTokenBox" class="secret" style="display:none"></div>
+    <pre id="licOut" class="muted">—</pre>
+  </div>
+
+  <div class="panel">
+    <h2>在线激活（/activate）</h2>
+    <textarea id="actToken" placeholder="PCL1.xxx.yyy"></textarea>
+    <div class="row" style="margin-top:6px">
+      <label>fingerprint <input id="actFp" placeholder="设备指纹" style="width:160px"></label>
+      <label>device_code（可选） <input id="actDevice" placeholder="DEV-1" style="width:130px"></label>
+      <button id="activateBtn" class="primary">激活</button>
+      <button id="heartbeatBtn">心跳</button>
+    </div>
+    <pre id="actOut" class="muted">—</pre>
+  </div>
+
+  <div class="panel">
+    <h2>停用激活（/deactivate）</h2>
+    <textarea id="deToken" placeholder="token（或只填 jti）"></textarea>
+    <div class="row" style="margin-top:6px">
+      <label>jti <input id="deJti" placeholder="可选" style="width:140px"></label>
+      <label>fingerprint <input id="deFp" placeholder="可选" style="width:140px"></label>
+      <label>device_code <input id="deDevice" placeholder="可选" style="width:120px"></label>
+      <button id="deactivateBtn" class="primary">停用</button>
+    </div>
+    <pre id="deOut" class="muted">—</pre>
+  </div>
+
+  <div class="panel">
+    <h2>查询激活列表（/activations/{jti}）</h2>
+    <div class="row">
+      <label>jti <input id="lookupJti" placeholder="jti" style="width:260px"></label>
+      <button id="lookupBtn" class="primary">查询</button>
+    </div>
+    <pre id="lookupOut" class="muted">—</pre>
+  </div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function esc(v){return String(v===null||v===undefined?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function show(id,text,isErr){const e=$(id);e.textContent=typeof text==='string'?text:JSON.stringify(text,null,2);e.className=isErr?'err':'muted';}
+async function post(path,body){
+  const res=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  let data=null;try{data=await res.json();}catch(e){}
+  if(!res.ok){const d=data&&data.detail?(typeof data.detail==='string'?data.detail:JSON.stringify(data.detail)):('HTTP '+res.status);throw new Error(d);}
+  return data;
+}
+async function loadHealth(){
+  try{
+    const h=await fetch('/health').then(r=>r.json());
+    $('healthBadges').innerHTML=[
+      ['verify',h.verify_ready],['issue',h.issue_ready],['activate',h.activate_ready]
+    ].map(([k,v])=>`<span class="badge ${v?'on':'off'}">${k}: ${v?'ready':'未配置'}</span>`).join('')+
+      `<span class="muted">alg=${esc(h.alg)} lease_ttl_s=${esc(h.lease_ttl_s)}</span>`;
+  }catch(e){$('healthBadges').textContent='健康检查失败: '+e.message;}
+}
+async function verifyLicense(){
+  show('verifyOut','请求中…',false);
+  try{const body={token:$('verifyToken').value.trim()};const dc=$('verifyDevice').value.trim();if(dc)body.device_code=dc;
+    const r=await post('/verify',body);show('verifyOut',r, !r.valid);
+  }catch(e){show('verifyOut',e.message,true);}
+}
+async function issueLicense(){
+  const box=$('issueBox');box.style.display='none';box.innerHTML='';
+  const dc=$('issueDevice').value.trim();if(!dc){show('issueOut','请填写 device_code',true);return;}
+  const body={device_code:dc,plan:$('issuePlan').value.trim()||'pro',days:Number($('issueDays').value||30),
+    features:$('issueFeatures').value.split(',').map(x=>x.trim()).filter(Boolean),
+    max_devices:Number($('issueDevices').value||1),max_concurrency:Number($('issueConc').value||1)};
+  show('issueOut','请求中…',false);
+  try{const r=await post('/issue',body);
+    box.style.display='block';box.innerHTML='<b>新签发 token（请立即保存）：</b><div class="mono" id="issuedToken" style="margin-top:6px">'+esc(r.token)+'</div>';
+    show('issueOut','签发成功',false);
+    loadLicenses();
+  }catch(e){show('issueOut',e.message,true);}
+}
+async function activateLicense(){
+  show('actOut','请求中…',false);
+  try{const body={token:$('actToken').value.trim(),fingerprint:$('actFp').value.trim()};
+    const dc=$('actDevice').value.trim();if(dc)body.device_code=dc;
+    const r=await post('/activate',body);show('actOut',r,!r.ok&&r.ok!==undefined?true:false);
+    if(r.ok && r.payload && r.payload.jti && r.payload.jti!=='undefined'){$('lookupJti').value=r.payload.jti;}
+  }catch(e){show('actOut',e.message,true);}
+}
+async function heartbeatLicense(){
+  show('actOut','请求中…',false);
+  try{const body={token:$('actToken').value.trim(),fingerprint:$('actFp').value.trim()};
+    const dc=$('actDevice').value.trim();if(dc)body.device_code=dc;
+    const r=await post('/heartbeat',body);show('actOut',r,!r.ok);
+  }catch(e){show('actOut',e.message,true);}
+}
+async function deactivateLicense(){
+  show('deOut','请求中…',false);
+  const body={};
+  const t=$('deToken').value.trim();if(t)body.token=t;
+  const j=$('deJti').value.trim();if(j)body.jti=j;
+  const f=$('deFp').value.trim();if(f)body.fingerprint=f;
+  const dc=$('deDevice').value.trim();if(dc)body.device_code=dc;
+  try{const r=await post('/deactivate',body);show('deOut',r,!r.ok);}catch(e){show('deOut',e.message,true);}
+}
+async function lookupActivations(){
+  const jti=$('lookupJti').value.trim();if(!jti){show('lookupOut','请填写 jti',true);return;}
+  show('lookupOut','查询中…',false);
+  try{
+    const res=await fetch('/activations/'+encodeURIComponent(jti));
+    const r=await res.json();
+    if(!res.ok) throw new Error(r.detail?JSON.stringify(r.detail):('HTTP '+res.status));
+    show('lookupOut',r,!r.ok);
+  }catch(e){show('lookupOut',e.message,true);}
+}
+async function loadLicenses(){
+  const qs=new URLSearchParams();
+  const dc=$('licDevice').value.trim();if(dc)qs.set('device_code',dc);
+  const st=$('licStatus').value;if(st)qs.set('status',st);
+  const q=$('licQ').value.trim();if(q)qs.set('q',q);
+  qs.set('limit','200');
+  try{
+    const res=await fetch('/licenses?'+qs.toString());
+    const r=await res.json();
+    if(!res.ok)throw new Error(r.detail?JSON.stringify(r.detail):('HTTP '+res.status));
+    if(r.ok===false){$('licList').innerHTML='<span class="muted">'+esc(r.message||r.code||'不可用')+'</span>';$('licSummary').textContent='';return;}
+    $('licSummary').textContent='共 '+r.total+' 条';
+    if(!r.licenses.length){$('licList').innerHTML='<span class="muted">暂无许可证</span>';return;}
+    const rows=r.licenses.map(l=>`<tr>
+      <td><span class="mono" title="${esc(l.jti)}">${esc(String(l.jti).slice(0,10))}…</span></td>
+      <td>${esc(l.device_code)}</td><td>${esc(l.plan)}</td>
+      <td class="mono">${esc(l.expires_at)}</td>
+      <td><span class="st ${esc(l.status)}">${esc(l.status)}</span></td>
+      <td>${esc(l.max_devices)}/${esc(l.max_concurrency)}</td><td>${esc(l.renewed_count)}</td>
+      <td><button class="small" data-act="renew" data-jti="${esc(l.jti)}">续期</button>
+          <button class="small" data-act="revoke" data-jti="${esc(l.jti)}">吊销</button>
+          <button class="small" data-act="lookup" data-jti="${esc(l.jti)}">激活</button></td>
+    </tr>`).join('');
+    $('licList').innerHTML='<table><thead><tr><th>jti</th><th>device_code</th><th>plan</th><th>expires_at</th><th>状态</th><th>设备/并发</th><th>续期次数</th><th>操作</th></tr></thead><tbody>'+rows+'</tbody></table>';
+  }catch(e){$('licList').innerHTML='<span class="err">'+esc(e.message)+'</span>';}
+}
+async function renewLicense(jti){
+  const box=$('renewTokenBox');box.style.display='none';box.innerHTML='';
+  const days=Number($('licRenewDays').value||30);if(!(days>0)){show('licOut','续期天数必须 > 0',true);return;}
+  show('licOut','续期中…',false);
+  try{const r=await post('/licenses/'+encodeURIComponent(jti)+'/renew',{days});
+    if(r.ok && r.token){box.style.display='block';box.innerHTML='<b>续期成功，新 token（请立即保存，旧 token 到期前仍有效）：</b><div class="mono" id="renewedToken" style="margin-top:6px">'+esc(r.token)+'</div>';}
+    show('licOut',r,!r.ok);loadLicenses();
+  }catch(e){show('licOut',e.message,true);}
+}
+async function revokeLicense(jti){
+  const reason=$('licRevokeReason').value.trim()||'manual';
+  show('licOut','吊销中…',false);
+  try{const r=await post('/licenses/'+encodeURIComponent(jti)+'/revoke',{reason});show('licOut',r,!r.ok);loadLicenses();
+  }catch(e){show('licOut',e.message,true);}
+}
+function onLicListClick(ev){
+  const btn=ev.target.closest('button[data-act]');if(!btn)return;
+  const jti=btn.getAttribute('data-jti');const act=btn.getAttribute('data-act');
+  if(act==='renew')renewLicense(jti);
+  else if(act==='revoke')revokeLicense(jti);
+  else if(act==='lookup'){$('lookupJti').value=jti;lookupActivations();}
+}
+$('licList').onclick=onLicListClick;
+$('licRefreshBtn').onclick=loadLicenses;
+$('refreshHealthBtn').onclick=loadHealth;
+$('verifyBtn').onclick=verifyLicense;
+$('issueBtn').onclick=issueLicense;
+$('activateBtn').onclick=activateLicense;
+$('heartbeatBtn').onclick=heartbeatLicense;
+$('deactivateBtn').onclick=deactivateLicense;
+$('lookupBtn').onclick=lookupActivations;
+loadHealth();
+loadLicenses();
+</script>
+</body>
+</html>

@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PhoneCtl UI 设计器 · 手机控制</title>
+<link rel="icon" type="image/svg+xml" href="/web/favicon.svg?v=2">
+<link rel="stylesheet" href="/web/vendor/grapesjs/grapes.min.css">
+<style>
+:root{--bg:#0f1115;--panel:#171a21;--line:#2a2f3a;--fg:#e6e9ef;--mut:#8b93a7;--acc:#4d8dff}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:13px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;background:var(--bg);color:var(--fg);overflow:hidden}
+header{height:52px;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:nowrap;overflow-x:auto}
+header>*{flex-shrink:0}
+header a{color:var(--acc);text-decoration:none;white-space:nowrap}
+header input,header select{background:#0d0f13;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:12px}
+header input[type=number]{width:64px}
+header input#tplName{width:140px}
+header select#tplSelect{width:180px}
+header select#deviceSel{max-width:210px}
+button{background:var(--acc);border:0;color:#fff;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:12px;white-space:nowrap}
+button.ghost{background:#232838}
+button:disabled{opacity:.5;cursor:not-allowed}
+.wrap{display:grid;grid-template-columns:220px 1fr 360px;height:calc(100vh - 52px)}
+aside{background:var(--panel);overflow:auto;border-right:1px solid var(--line);padding:10px}
+aside.right{border-right:0;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+h4{margin:4px 0 8px;font-size:12px;color:var(--mut);font-weight:600}
+.center{position:relative;min-width:0;background:#0b0d11;overflow:hidden}
+#gjs{height:100%;width:100%;border:0}
+.right .tabs{display:flex;gap:6px;flex-wrap:wrap}
+.right .tabs button{background:#232838;padding:5px 9px}
+.right .tabs button.on{background:var(--acc)}
+#editor{height:260px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#1e1e1e}
+#fallback{width:100%;height:260px;display:none;background:#0d0f13;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:8px;font:12px/1.5 ui-monospace,Menlo,monospace;resize:vertical}
+.right .scroll{flex:1;overflow:auto;min-height:120px}
+#status{font-size:12px;color:var(--mut);margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+#blocks{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.gjs-block{width:auto!important;min-height:56px!important;height:auto!important;padding:6px!important;text-align:center;font-size:12px;cursor:grab}
+.gjs-block-label{font-size:11px}
+.gjs-cv-canvas{top:0!important;height:100%!important;width:100%!important}
+.gjs-pn-panel{display:none}
+.gjs-one-bg{background-color:#171a21}
+.gjs-two-color{color:#e6e9ef}
+.gjs-three-bg{background-color:#4d8dff}
+.gjs-four-color,.gjs-four-color-h:hover{color:#4d8dff}
+#styles-container,#traits-container{background:#0d0f13;border:1px solid var(--line);border-radius:6px;padding:6px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <strong>phone-ctl</strong>
+  <a href="/">← 设备墙</a>
+  <select id="tplSelect" title="模板"></select>
+  <button class="ghost" id="delTplBtn" title="删除已保存模板">删除</button>
+  <input id="tplName" placeholder="模板名称" title="模板名称" value="未命名模板">
+  <input type="number" id="tplW" value="720" min="120" max="1400" title="悬浮窗宽度(px)">
+  <input type="number" id="tplH" value="480" min="80" max="1400" title="悬浮窗高度(px)">
+  <select id="deviceSel" title="目标设备"><option value="">加载设备…</option></select>
+  <button id="saveBtn">保存模板</button>
+  <button class="ghost" id="exportBtn">导出 HTML</button>
+  <button id="pushBtn">推送真机</button>
+  <button class="ghost" id="hideBtn">隐藏悬浮窗</button>
+  <span id="status">就绪</span>
+</header>
+<div class="wrap">
+  <aside class="left">
+    <h4>组件（拖到画布）</h4>
+    <div id="blocks"></div>
+    <h4 style="margin-top:12px">交互说明</h4>
+    <p style="font-size:11px;color:var(--mut);margin:0">按钮加 <code>data-action="名称"</code>，在 JS 标签里用 <code>phonectl.emit(名称, JSON)</code> 回传控制面；<code>phonectl.close()</code> 关闭悬浮窗。内置模板已带事件委托示例。</p>
+  </aside>
+  <section class="center"><div id="gjs"></div></section>
+  <aside class="right">
+    <div class="tabs">
+      <button id="tabHtml" class="on">HTML</button>
+      <button id="tabCss">CSS</button>
+      <button id="tabJs">JS</button>
+      <button id="applyCode" class="ghost" title="把当前代码应用到画布（Ctrl+Enter）">应用源码</button>
+    </div>
+    <div id="editor"></div>
+    <textarea id="fallback" spellcheck="false"></textarea>
+    <div class="scroll">
+      <h4>样式</h4>
+      <div id="styles-container"></div>
+      <h4 style="margin-top:8px">属性</h4>
+      <div id="traits-container"></div>
+    </div>
+  </aside>
+</div>
+
+<script src="/web/vendor/grapesjs/grapes.min.js"></script>
+<script>
+const TOKEN = new URLSearchParams(location.search).get('token') || localStorage.getItem('phonectl_token') || '';
+if (TOKEN) localStorage.setItem('phonectl_token', TOKEN);
+const $ = id => document.getElementById(id);
+
+async function api(path, opt = {}) {
+  opt.headers = Object.assign({'X-PhoneCtl-Token': TOKEN, 'Content-Type': 'application/json'}, opt.headers || {});
+  const r = await fetch(path, opt);
+  const text = await r.text();
+  let data; try { data = JSON.parse(text); } catch (_) { data = text; }
+  if (!r.ok) throw new Error((data && data.detail ? JSON.stringify(data.detail) : text) || ('HTTP ' + r.status));
+  return data;
+}
+function setStatus(msg) { $('status').textContent = msg; }
+
+const EVENT_JS = `document.addEventListener('click', function (e) {
+  var el = e.target.closest('[data-action]');
+  if (!el) return;
+  var inputs = {};
+  document.querySelectorAll('[name]').forEach(function (i) {
+    inputs[i.name] = i.type === 'checkbox' ? i.checked : i.value;
+  });
+  var payload = { inputs: inputs, value: el.getAttribute('data-value') || (el.textContent || '').trim() };
+  if (window.phonectl) window.phonectl.emit(el.getAttribute('data-action'), JSON.stringify(payload));
+});
+`;
+
+const BASE_CSS = `body{margin:0;padding:14px;background:transparent;font-family:-apple-system,"PingFang SC",sans-serif;color:#0f172a}
+.pc-card{background:#ffffff;border-radius:16px;padding:16px;box-shadow:0 8px 28px rgba(0,0,0,.28)}
+.pc-title{margin:0 0 12px;font-size:18px;font-weight:700}
+.pc-input{display:block;width:100%;box-sizing:border-box;margin:0 0 10px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;background:#f8fafc}
+.pc-btn{display:block;width:100%;margin:10px 0 0;padding:11px 14px;border:0;border-radius:10px;background:#4d8dff;color:#fff;font-size:15px;font-weight:600}
+.pc-btn.ghost{background:#e2e8f0;color:#0f172a}
+.pc-btn.danger{background:#ef4444}
+.pc-row{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}
+.pc-item{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid #e2e8f0;font-size:15px}
+`;
+
+const BUILTINS = [
+  {
+    id: 'login', name: '登录表单', width: 720, height: 520, css: BASE_CSS, js: EVENT_JS,
+    html: `<div class="pc-card">
+  <h2 class="pc-title">账号登录</h2>
+  <input class="pc-input" name="username" placeholder="用户名 / 手机号">
+  <input class="pc-input" name="password" type="password" placeholder="密码">
+  <select class="pc-input" name="region"><option value="cn">中国区</option><option value="sg">新加坡</option></select>
+  <label class="pc-row"><input type="checkbox" name="remember"> 记住我</label>
+  <button class="pc-btn" data-action="submit">登录</button>
+  <button class="pc-btn ghost" data-action="cancel">取消</button>
+</div>`
+  },
+  {
+    id: 'list', name: '列表选择', width: 720, height: 560, css: BASE_CSS, js: EVENT_JS,
+    html: `<div class="pc-card">
+  <h2 class="pc-title">选择账号</h2>
+  <div class="pc-item"><span>账号 A · 主号</span><button class="pc-btn" style="width:auto;margin:0" data-action="pick" data-value="A">选择</button></div>
+  <div class="pc-item"><span>账号 B · 工作号</span><button class="pc-btn" style="width:auto;margin:0" data-action="pick" data-value="B">选择</button></div>
+  <div class="pc-item"><span>账号 C · 备用</span><button class="pc-btn" style="width:auto;margin:0" data-action="pick" data-value="C">选择</button></div>
+  <button class="pc-btn ghost" data-action="cancel">关闭</button>
+</div>`
+  },
+  {
+    id: 'confirm', name: '确认弹窗', width: 640, height: 420, css: BASE_CSS, js: EVENT_JS,
+    html: `<div class="pc-card">
+  <h2 class="pc-title">确认操作</h2>
+  <p style="margin:0 0 12px;font-size:15px;color:#334155">是否继续执行当前任务？</p>
+  <button class="pc-btn" data-action="confirm">确认</button>
+  <button class="pc-btn danger" data-action="cancel">取消</button>
+</div>`
+  },
+  {
+    id: 'form', name: '设置表单', width: 720, height: 640, css: BASE_CSS, js: EVENT_JS,
+    html: `<div class="pc-card">
+  <h2 class="pc-title">任务设置</h2>
+  <input class="pc-input" name="keyword" placeholder="关键词">
+  <select class="pc-input" name="mode"><option value="fast">快速模式</option><option value="safe">安全模式</option><option value="deep">深度模式</option></select>
+  <label class="pc-row"><input type="checkbox" name="notify" checked> 完成后通知</label>
+  <label class="pc-row"><input type="checkbox" name="retry"> 失败自动重试</label>
+  <button class="pc-btn" data-action="save">保存</button>
+  <button class="pc-btn ghost" data-action="cancel">取消</button>
+</div>`
+  },
+  {
+    id: 'status', name: '状态面板', width: 720, height: 360, css: BASE_CSS, js: EVENT_JS,
+    html: `<div class="pc-card">
+  <h2 class="pc-title">运行状态</h2>
+  <p style="margin:0 0 6px;font-size:15px">步骤 3 / 8 · 正在处理订单</p>
+  <p style="margin:0 0 12px;font-size:13px;color:#64748b">今日已完成 12 单，失败 0 单</p>
+  <button class="pc-btn" data-action="pause">暂停</button>
+  <button class="pc-btn ghost" data-action="stop">停止</button>
+</div>`
+  }
+];
+
+const editor = grapesjs.init({
+  container: '#gjs',
+  height: '100%',
+  width: 'auto',
+  storageManager: false,
+  panels: { defaults: [] },
+  blockManager: { appendTo: '#blocks' },
+  styleManager: { appendTo: '#styles-container' },
+  selectorManager: { appendTo: '#styles-container' },
+  traitManager: { appendTo: '#traits-container' },
+  deviceManager: {
+    devices: [
+      { id: 'phone', name: '手机 360×640', width: '360px', height: '640px' },
+      { id: 'tablet', name: '平板 600×800', width: '600px', height: '800px' },
+      { id: 'auto', name: '自适应', width: '' }
+    ]
+  }
+});
+
+const BLOCK_DEFS = [
+  ['btn', '按钮', '<button class="pc-btn" data-action="action">按钮</button>'],
+  ['btn-ghost', '次按钮', '<button class="pc-btn ghost" data-action="cancel">取消</button>'],
+  ['text', '标题文本', '<h2 class="pc-title">标题文本</h2>'],
+  ['para', '文本', '<p style="margin:0 0 10px;font-size:15px">文本内容</p>'],
+  ['input', '输入框', '<input class="pc-input" name="field" placeholder="请输入">'],
+  ['select', '下拉框', '<select class="pc-input" name="choice"><option value="1">选项一</option><option value="2">选项二</option></select>'],
+  ['check', '复选框', '<label class="pc-row"><input type="checkbox" name="check"> 复选项</label>'],
+  ['list', '列表项', '<div class="pc-item"><span>列表项</span></div>'],
+  ['img', '图片', '<img src="https://picsum.photos/240/120" style="max-width:100%;border-radius:10px">'],
+  ['card', '卡片容器', '<div class="pc-card"><h2 class="pc-title">卡片标题</h2><p style="margin:0;font-size:14px">内容</p></div>']
+];
+BLOCK_DEFS.forEach(([id, label, content]) => editor.BlockManager.add(id, { label, content }));
+
+let currentTab = 'html';
+let currentJs = EVENT_JS;
+let currentTplId = null;
+let currentCode = '';
+let monacoEditor = null;
+let monacoFailed = false;
+let savedTemplates = [];
+
+function cleanHtml(h) {
+  return (h || '').replace(/^<body[^>]*>/i, '').replace(/<\/body>\s*$/i, '');
+}
+function getCanvasHtml() { return cleanHtml(editor.getHtml()); }
+function getCanvasCss() { return editor.getCss() || ''; }
+
+function langFor(tab) { return tab === 'html' ? 'html' : tab === 'css' ? 'css' : 'javascript'; }
+function getCode() { return monacoEditor ? monacoEditor.getValue() : $('fallback').value; }
+function setCode(val) {
+  currentCode = val || '';
+  if (monacoEditor) {
+    monacoEditor.setValue(currentCode);
+    const m = monacoEditor.getModel();
+    if (m && typeof monaco !== 'undefined') monaco.editor.setModelLanguage(m, langFor(currentTab));
+  } else {
+    $('fallback').value = currentCode;
+  }
+}
+function displayCode() {
+  if (currentTab === 'html') setCode(getCanvasHtml());
+  else if (currentTab === 'css') setCode(getCanvasCss());
+  else setCode(currentJs);
+  ['tabHtml', 'tabCss', 'tabJs'].forEach(id => $(id).classList.toggle('on',
+    id === ({html: 'tabHtml', css: 'tabCss', js: 'tabJs'})[currentTab]));
+}
+
+function initMonaco() {
+  if (monacoEditor) return;
+  $('editor').innerHTML = '';
+  $('editor').style.display = 'block';
+  $('fallback').style.display = 'none';
+  monacoEditor = monaco.editor.create($('editor'), {
+    value: getCode(), language: langFor(currentTab), theme: 'vs-dark',
+    fontSize: 12, minimap: { enabled: false }, automaticLayout: true, scrollBeyondLastLine: false
+  });
+  monacoEditor.onDidChangeModelContent(() => {
+    if (currentTab === 'js') currentJs = monacoEditor.getValue();
+  });
+  editor_keybinding();
+}
+function editor_keybinding() {
+  if (monacoEditor) {
+    monacoEditor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => applyCode());
+  }
+}
+function fallbackMode() {
+  if (monacoEditor || monacoFailed) return;
+  monacoFailed = true;
+  $('editor').style.display = 'none';
+  $('fallback').style.display = 'block';
+  $('fallback').value = currentCode;
+  setStatus('Monaco 未加载，已降级为文本编辑框');
+}
+$('fallback').addEventListener('input', () => { if (currentTab === 'js') currentJs = $('fallback').value; });
+
+function applyCode() {
+  const val = getCode();
+  if (currentTab === 'html') { editor.setComponents(val); setStatus('已应用 HTML'); }
+  else if (currentTab === 'css') { editor.setStyle(val); setStatus('已应用 CSS'); }
+  else { currentJs = val; setStatus('已应用 JS'); }
+}
+function switchTab(tab) {
+  if (currentTab === 'js') currentJs = getCode();
+  currentTab = tab;
+  displayCode();
+}
+
+function buildHtml() {
+  return '<!doctype html>\n<html lang="zh">\n<head>\n<meta charset="utf-8">\n' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1">\n<style>\n' + getCanvasCss() +
+    '\n</style>\n</head>\n<body>\n' + getCanvasHtml() + '\n<script>\n' + currentJs +
+    '\n<\/script>\n</body>\n</html>\n';
+}
+
+function populateSelect() {
+  const sel = $('tplSelect');
+  const cur = sel.value;
+  sel.innerHTML = '';
+  const g1 = document.createElement('optgroup'); g1.label = '内置模板';
+  BUILTINS.forEach(t => { const o = document.createElement('option'); o.value = 'b:' + t.id; o.textContent = t.name; g1.appendChild(o); });
+  sel.appendChild(g1);
+  const g2 = document.createElement('optgroup'); g2.label = '已保存模板';
+  savedTemplates.forEach(t => { const o = document.createElement('option'); o.value = 's:' + t.id; o.textContent = t.name + ' (' + t.id + ')'; g2.appendChild(o); });
+  sel.appendChild(g2);
+  if (cur) sel.value = cur;
+}
+function applyTemplate(t, savedId) {
+  editor.setComponents(t.html || '');
+  editor.setStyle(t.css || '');
+  currentJs = t.js || '';
+  currentTplId = savedId || null;
+  $('tplName').value = t.name || '未命名模板';
+  $('tplW').value = t.width || 720;
+  $('tplH').value = t.height || 480;
+  displayCode();
+  setStatus('已加载 ' + (t.name || ''));
+}
+function loadTemplateValue(val) {
+  if (!val) return;
+  if (val.startsWith('b:')) {
+    const t = BUILTINS.find(x => x.id === val.slice(2));
+    if (t) applyTemplate(t, null);
+  } else if (val.startsWith('s:')) {
+    api('/ui-templates/' + encodeURIComponent(val.slice(2))).then(t => {
+      applyTemplate(t, t.id);
+    }).catch(e => setStatus('加载失败: ' + e.message));
+  }
+}
+async function loadSaved() {
+  try {
+    const r = await api('/ui-templates');
+    savedTemplates = r.templates || [];
+    populateSelect();
+  } catch (e) { setStatus('模板列表失败: ' + e.message); }
+}
+async function saveTemplate() {
+  const body = {
+    name: $('tplName').value.trim() || '未命名模板',
+    html: getCanvasHtml(), css: getCanvasCss(), js: currentJs,
+    width: +$('tplW').value || 720, height: +$('tplH').value || 480
+  };
+  if (currentTplId) body.id = currentTplId;
+  try {
+    const r = await api('/ui-templates', { method: 'POST', body: JSON.stringify(body) });
+    currentTplId = r.id;
+    await loadSaved();
+    $('tplSelect').value = 's:' + r.id;
+    setStatus('已保存 ' + r.id);
+    return r;
+  } catch (e) { setStatus('保存失败: ' + e.message); throw e; }
+}
+async function deleteTemplate() {
+  if (!currentTplId) { setStatus('内置模板不可删除'); return; }
+  if (!confirm('删除模板 ' + currentTplId + '？')) return;
+  try {
+    await api('/ui-templates/' + encodeURIComponent(currentTplId), { method: 'DELETE' });
+    setStatus('已删除 ' + currentTplId);
+    currentTplId = null;
+    await loadSaved();
+    $('tplSelect').value = 'b:login';
+    loadTemplateValue('b:login');
+  } catch (e) { setStatus('删除失败: ' + e.message); }
+}
+function exportHtml() {
+  const html = buildHtml();
+  const blob = new Blob([html], { type: 'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = ($('tplName').value.trim() || 'ui-template') + '.html';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  setStatus('已导出 HTML (' + html.length + ' 字节)');
+  return html;
+}
+async function loadDevices() {
+  try {
+    const r = await api('/agents');
+    const sel = $('deviceSel');
+    const cur = sel.value;
+    sel.innerHTML = '';
+    (r.agents || []).forEach(a => {
+      const o = document.createElement('option');
+      o.value = a.agent_id; o.textContent = (a.name || a.agent_id) + ' · ' + a.agent_id;
+      sel.appendChild(o);
+    });
+    if (cur && [...sel.options].some(o => o.value === cur)) sel.value = cur;
+    if (!sel.options.length) { const o = document.createElement('option'); o.value = ''; o.textContent = '无在线 Agent'; sel.appendChild(o); }
+  } catch (e) { setStatus('设备列表失败: ' + e.message); }
+}
+async function pushToDevice() {
+  const aid = $('deviceSel').value;
+  if (!aid) { setStatus('没有在线 Agent'); return; }
+  const html = buildHtml();
+  try {
+    const r = await api('/agents/' + encodeURIComponent(aid) + '/call', {
+      method: 'POST',
+      body: JSON.stringify({ method: 'ui.float.html', params: {
+        title: $('tplName').value.trim() || 'phone-ctl',
+        html, width: +$('tplW').value || 720, height: +$('tplH').value || 480, x: 80, y: 400, focusable: false
+      }})
+    });
+    setStatus('已推送 ' + aid + ': ' + JSON.stringify(r));
+    return r;
+  } catch (e) { setStatus('推送失败: ' + e.message); throw e; }
+}
+async function hideOverlay() {
+  const aid = $('deviceSel').value;
+  if (!aid) { setStatus('没有在线 Agent'); return; }
+  try {
+    await api('/agents/' + encodeURIComponent(aid) + '/call', { method: 'POST', body: JSON.stringify({ method: 'ui.float.hide' }) });
+    setStatus('已隐藏悬浮窗');
+  } catch (e) { setStatus('隐藏失败: ' + e.message); }
+}
+
+// ---- 事件绑定 ----
+$('tabHtml').onclick = () => switchTab('html');
+$('tabCss').onclick = () => switchTab('css');
+$('tabJs').onclick = () => switchTab('js');
+$('applyCode').onclick = applyCode;
+$('tplSelect').onchange = e => loadTemplateValue(e.target.value);
+$('saveBtn').onclick = () => saveTemplate().catch(() => {});
+$('delTplBtn').onclick = deleteTemplate;
+$('exportBtn').onclick = exportHtml;
+$('pushBtn').onclick = () => pushToDevice().catch(() => {});
+$('hideBtn').onclick = hideOverlay;
+document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') applyCode(); });
+
+// ---- 初始化 ----
+populateSelect();
+applyTemplate(BUILTINS[0], null);
+loadDevices();
+loadSaved();
+
+// Monaco 按需从 CDN 加载；失败则降级 textarea
+(function loadMonaco() {
+  const s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js';
+  s.onload = () => {
+    try {
+      require.config({ paths: { vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs' } });
+      require(['vs/editor/editor.main'], () => initMonaco(), () => fallbackMode());
+    } catch (_) { fallbackMode(); }
+  };
+  s.onerror = fallbackMode;
+  document.head.appendChild(s);
+  setTimeout(() => { if (!monacoEditor) fallbackMode(); }, 8000);
+})();
+
+// 测试/调试钩子
+window.__designer = {
+  editor, buildHtml, saveTemplate, deleteTemplate, pushToDevice, hideOverlay,
+  loadTemplateValue, applyCode, switchTab, exportHtml,
+  getCanvasHtml, getCanvasCss, getCode, setCode,
+  state: () => ({ tab: currentTab, js: currentJs, tplId: currentTplId, templates: savedTemplates.length,
+    monaco: !!monacoEditor, monacoFailed })
+};
+window.designerReady = true;
+</script>
+</body>
+</html>

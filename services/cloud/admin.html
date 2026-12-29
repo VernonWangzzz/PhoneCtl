@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>phone-ctl 云控管理台</title>
+<style>
+  :root { color-scheme: dark; --bg:#0f141a; --panel:#161d26; --border:#2a3543; --text:#e6edf5; --muted:#8b9bb0; --accent:#3b82f6; --ok:#22c55e; --warn:#f59e0b; --danger:#ef4444; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; gap:12px; align-items:center; padding:14px 20px; border-bottom:1px solid var(--border); background:var(--panel); position:sticky; top:0; z-index:2; flex-wrap:wrap; }
+  header h1 { font-size:16px; margin:0 16px 0 0; font-weight:600; }
+  input, select, textarea, button { font:inherit; color:var(--text); background:#0d131a; border:1px solid var(--border); border-radius:6px; padding:6px 9px; }
+  input:focus, select:focus, textarea:focus { outline:2px solid #1d4ed8; }
+  button { cursor:pointer; background:#1d2633; }
+  button:hover { border-color:#46586f; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.danger { background:#3b1515; border-color:#7f1d1d; color:#fca5a5; }
+  button.small { padding:3px 8px; font-size:12px; }
+  main { display:grid; grid-template-columns: minmax(520px, 1.15fr) minmax(420px, 1fr); gap:16px; padding:16px 20px; align-items:start; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+  .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:14px; margin-bottom:14px; }
+  .panel h2 { font-size:14px; margin:0 0 10px; font-weight:600; color:#cbd5e1; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--border); vertical-align:top; }
+  th { color:var(--muted); font-weight:500; font-size:12px; }
+  tr.selected { background:#17263a; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px; }
+  .row label { color:var(--muted); font-size:12px; display:flex; gap:4px; align-items:center; }
+  .row input[type=number] { width:80px; }
+  .status { font-size:12px; padding:3px 8px; border-radius:999px; border:1px solid var(--border); color:var(--muted); }
+  .status.ok { color:#86efac; border-color:#166534; background:#0f2919; }
+  .status.err { color:#fca5a5; border-color:#7f1d1d; background:#2b1212; }
+  .muted { color:var(--muted); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; word-break:break-all; }
+  .secret { background:#0c1b2f; border:1px dashed #2563eb; border-radius:6px; padding:8px; margin:8px 0; }
+  .list { list-style:none; padding:0; margin:0; }
+  .list li { display:flex; justify-content:space-between; gap:8px; align-items:center; padding:5px 0; border-bottom:1px solid var(--border); font-size:13px; }
+  .badge { display:inline-block; font-size:11px; padding:1px 6px; border-radius:4px; background:#1e293b; border:1px solid var(--border); margin-left:4px; }
+  .err { color:#fca5a5; white-space:pre-wrap; }
+  .hidden { display:none; }
+  .hint { color:var(--muted); font-size:12px; margin-top:6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>phone-ctl 云控管理台</h1>
+  <label class="muted" for="tokenInput">管理 Token</label>
+  <input id="tokenInput" type="password" placeholder="PHONECTL_CLOUD_ADMIN_TOKEN" style="width:280px" autocomplete="off">
+  <button id="connectBtn" class="primary">连接</button>
+  <button id="logoutBtn">清除</button>
+  <span id="status" class="status">未连接</span>
+  <span class="muted">数据来自当前云控服务（8853）</span>
+</header>
+<main>
+  <section>
+    <div class="panel">
+      <h2>新建租户</h2>
+      <div class="row">
+        <label>名称 <input id="tName" placeholder="team-a"></label>
+        <label>套餐 <select id="tPlan"><option>starter</option><option selected>pro</option><option>team</option></select></label>
+        <label>设备上限 <input id="tDevices" type="number" min="1" value="5"></label>
+        <label>并发 <input id="tConc" type="number" min="1" value="1"></label>
+        <label>任务/天 <input id="tTasks" type="number" min="0" value="0"></label>
+        <label>远程方法 <input id="tMethods" placeholder="留空=默认" style="width:160px"></label>
+      </div>
+      <div class="row"><button id="createBtn" class="primary">创建租户</button><span id="createMsg" class="muted"></span></div>
+    </div>
+    <div class="panel">
+      <h2>租户列表 <button id="refreshBtn" class="small">刷新</button></h2>
+      <table>
+        <thead><tr><th>ID</th><th>名称</th><th>套餐</th><th>设备</th><th>并发</th><th>任务/天</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody id="tenantsBody"><tr><td colspan="8" class="muted">输入管理 Token 并点击「连接」</td></tr></tbody>
+      </table>
+      <div id="tenantsMsg" class="err"></div>
+    </div>
+  </section>
+  <section>
+    <div id="detail" class="hidden">
+      <div class="panel">
+        <h2>租户详情 <span id="selectedTitle" class="mono"></span></h2>
+        <div class="row">
+          <label>套餐 <select id="ePlan"><option>starter</option><option>pro</option><option>team</option></select></label>
+          <label>设备 <input id="eDevices" type="number" min="1"></label>
+          <label>并发 <input id="eConc" type="number" min="1"></label>
+          <label>任务/天 <input id="eTasks" type="number" min="0"></label>
+          <label>禁用 <input id="eDisabled" type="checkbox"></label>
+          <label>远程方法 <input id="eMethods" style="width:150px"></label>
+        </div>
+        <div class="row">
+          <button id="updateBtn" class="primary">保存修改</button>
+          <button id="deleteSelectedBtn" class="danger">删除租户</button>
+          <span id="detailMsg" class="muted"></span>
+        </div>
+        <div class="hint">expires_at：<span id="eExpires" class="mono"></span></div>
+      </div>
+
+      <div class="panel">
+        <h2>API Keys</h2>
+        <div class="row">
+          <label>角色 <select id="keyRole"><option>operator</option><option>admin</option><option>viewer</option></select></label>
+          <label>Scopes <input id="keyScopes" placeholder="留空=不限，如 flows,devices"></label>
+          <button id="createKeyBtn" class="primary">创建 Key</button>
+        </div>
+        <div id="newKeyBox" class="secret hidden"></div>
+        <ul id="keysList" class="list"></ul>
+        <div id="keysMsg" class="err"></div>
+      </div>
+
+      <div class="panel">
+        <h2>绑定设备</h2>
+        <div class="row"><input id="devId" placeholder="device_id"><button id="bindDevBtn">绑定</button></div>
+        <ul id="devicesList" class="list"></ul>
+        <div id="devMsg" class="err"></div>
+      </div>
+
+      <div class="panel">
+        <h2>绑定远程节点</h2>
+        <div class="row"><input id="remId" placeholder="agent_id"><button id="bindRemBtn">绑定</button></div>
+        <ul id="remoteList" class="list"></ul>
+        <div id="remMsg" class="err"></div>
+      </div>
+
+      <div class="panel">
+        <h2>用量 <button id="refreshUsageBtn" class="small">刷新</button></h2>
+        <div id="usageBox" class="mono muted">—</div>
+        <div id="usageMsg" class="err"></div>
+      </div>
+    </div>
+    <div id="emptyDetail" class="panel"><span class="muted">选择左侧租户查看 Key/设备/远程节点/用量</span></div>
+  </section>
+</main>
+<script>
+const TOKEN_KEY = 'phonectl_cloud_admin_token';
+const state = { token: sessionStorage.getItem(TOKEN_KEY) || '', tenants: [], selected: null };
+
+function esc(v) {
+  return String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function $(id) { return document.getElementById(id); }
+function setStatus(text, cls) { const el = $('status'); el.textContent = text; el.className = 'status' + (cls ? ' ' + cls : ''); }
+function msg(id, text, isErr) { const el = $(id); if (!el) return; el.textContent = text || ''; el.className = isErr ? 'err' : 'muted'; }
+
+async function api(path, opts = {}) {
+  const headers = Object.assign({'X-Cloud-Admin-Token': state.token}, opts.headers || {});
+  if (opts.body !== undefined && typeof opts.body !== 'string') { headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(opts.body); }
+  const res = await fetch(path, Object.assign({}, opts, {headers}));
+  let data = null;
+  try { data = await res.json(); } catch (e) { data = null; }
+  if (!res.ok) {
+    const detail = data && data.detail ? (typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail)) : ('HTTP ' + res.status);
+    throw new Error(detail);
+  }
+  return data;
+}
+function splitCsv(s) { return String(s || '').split(',').map(x => x.trim()).filter(Boolean); }
+
+async function connect() {
+  const tok = $('tokenInput').value.trim();
+  if (!tok) { setStatus('请输入管理 Token', 'err'); return; }
+  state.token = tok; sessionStorage.setItem(TOKEN_KEY, tok);
+  setStatus('连接中…');
+  try {
+    const h = await fetch('/health').then(r => r.json());
+    if (!h.admin_ready) throw new Error('服务端未配置 PHONECTL_CLOUD_ADMIN_TOKEN');
+    await loadTenants();
+    setStatus('已连接', 'ok');
+  } catch (e) { setStatus('连接失败: ' + e.message, 'err'); }
+}
+
+async function loadTenants() {
+  msg('tenantsMsg', '');
+  try {
+    const res = await api('/tenants');
+    state.tenants = res.tenants || [];
+    renderTenants();
+  } catch (e) { msg('tenantsMsg', e.message, true); $('tenantsBody').innerHTML = '<tr><td colspan="8" class="muted">加载失败</td></tr>'; }
+}
+
+function renderTenants() {
+  const body = $('tenantsBody');
+  if (!state.tenants.length) { body.innerHTML = '<tr><td colspan="8" class="muted">暂无租户</td></tr>'; return; }
+  body.innerHTML = state.tenants.map(t => {
+    const sel = state.selected && state.selected.id === t.id ? ' class="selected"' : '';
+    const status = t.disabled ? '<span class="badge">禁用</span>' : '<span class="badge">启用</span>';
+    return `<tr data-id="${esc(t.id)}"${sel}>
+      <td class="mono">${esc(t.id)}</td><td>${esc(t.name)}</td><td>${esc(t.plan)}</td>
+      <td>${esc(t.max_devices)}</td><td>${esc(t.max_concurrency)}</td><td>${esc(t.max_tasks_per_day)}</td><td>${status}</td>
+      <td><button class="small select-tenant" data-id="${esc(t.id)}">详情</button>
+          <button class="small danger delete-tenant" data-id="${esc(t.id)}">删除</button></td></tr>`;
+  }).join('');
+  body.querySelectorAll('.select-tenant').forEach(b => b.onclick = () => selectTenant(b.dataset.id));
+  body.querySelectorAll('.delete-tenant').forEach(b => b.onclick = () => deleteTenant(b.dataset.id));
+}
+
+async function createTenant() {
+  msg('createMsg', '');
+  const body = { name: $('tName').value.trim(), plan: $('tPlan').value,
+    max_devices: Number($('tDevices').value || 5), max_concurrency: Number($('tConc').value || 1),
+    max_tasks_per_day: Number($('tTasks').value || 0) };
+  if (!body.name) { msg('createMsg', '请填写名称', true); return; }
+  const methods = splitCsv($('tMethods').value);
+  if (methods.length) body.remote_methods = methods;
+  try { const res = await api('/tenants', {method: 'POST', body}); msg('createMsg', '已创建 ' + res.tenant.id); await loadTenants(); if (res.tenant) selectTenant(res.tenant.id); }
+  catch (e) { msg('createMsg', e.message, true); }
+}
+
+async function deleteTenant(id) {
+  if (!confirm('确认删除租户 ' + id + '？（将级联删除 Key/绑定）')) return;
+  try { await api('/tenants/' + encodeURIComponent(id), {method: 'DELETE'}); if (state.selected && state.selected.id === id) state.selected = null; await loadTenants(); renderDetail(); }
+  catch (e) { msg('tenantsMsg', e.message, true); }
+}
+
+async function selectTenant(id) {
+  try {
+    const res = await api('/tenants/' + encodeURIComponent(id));
+    state.selected = res.tenant;
+    $('newKeyBox').classList.add('hidden'); $('newKeyBox').innerHTML = '';
+    renderTenants(); renderDetail(); await loadTenantDetails();
+  } catch (e) { msg('tenantsMsg', e.message, true); }
+}
+
+function renderDetail() {
+  const t = state.selected;
+  $('detail').classList.toggle('hidden', !t);
+  $('emptyDetail').classList.toggle('hidden', !!t);
+  if (!t) return;
+  $('selectedTitle').textContent = t.name + ' · ' + t.id;
+  $('ePlan').value = t.plan || 'pro';
+  $('eDevices').value = t.max_devices; $('eConc').value = t.max_concurrency; $('eTasks').value = t.max_tasks_per_day;
+  $('eDisabled').checked = !!(t.disabled);
+  $('eMethods').value = (t.remote_methods || []).join(',');
+  $('eExpires').textContent = t.expires_at ? new Date(t.expires_at * 1000).toLocaleString() : '永久/未设置';
+  ['keysMsg','devMsg','remMsg','usageMsg','detailMsg'].forEach(x => msg(x, ''));
+}
+
+async function updateTenant() {
+  const t = state.selected; if (!t) return;
+  const body = { plan: $('ePlan').value, max_devices: Number($('eDevices').value), max_concurrency: Number($('eConc').value),
+    max_tasks_per_day: Number($('eTasks').value), disabled: $('eDisabled').checked,
+    remote_methods: splitCsv($('eMethods').value) };
+  try { const res = await api('/tenants/' + encodeURIComponent(t.id), {method: 'PATCH', body});
+    state.selected = res.tenant; renderDetail(); await loadTenants(); msg('detailMsg', '已保存'); }
+  catch (e) { msg('detailMsg', e.message, true); }
+}
+
+async function deleteSelected() {
+  if (!state.selected) return;
+  await deleteTenant(state.selected.id);
+}
+
+async function loadTenantDetails() {
+  const t = state.selected; if (!t) return;
+  const tid = encodeURIComponent(t.id);
+  try { const res = await api('/tenants/' + tid + '/keys'); renderKeys(res.keys || []); } catch (e) { msg('keysMsg', e.message, true); }
+  try { const res = await api('/tenants/' + tid + '/devices'); renderSimpleList('devicesList', res.devices || [], 'device', t); } catch (e) { msg('devMsg', e.message, true); }
+  try { const res = await api('/tenants/' + tid + '/remote-agents'); renderSimpleList('remoteList', res.remote_agents || [], 'remote', t); } catch (e) { msg('remMsg', e.message, true); }
+  await loadUsage();
+}
+
+function renderKeys(keys) {
+  const el = $('keysList');
+  if (!keys.length) { el.innerHTML = '<li class="muted">暂无 Key</li>'; return; }
+  el.innerHTML = keys.map(k => `<li><span class="mono">${esc(k.key_id)} …${esc(k.key_prefix || '')} <span class="badge">${esc(k.role)}</span><span class="badge">${esc((k.scopes || []).join(',') || 'all')}</span></span>
+    <button class="small danger revoke-key" data-id="${esc(k.key_id)}" data-tid="${esc(state.selected.id)}">吊销</button></li>`).join('');
+  el.querySelectorAll('.revoke-key').forEach(b => b.onclick = async () => {
+    try { await api('/keys/' + encodeURIComponent(b.dataset.id), {method: 'DELETE'}); await loadTenantDetails(); } catch (e) { msg('keysMsg', e.message, true); }
+  });
+}
+
+function renderSimpleList(listId, items, kind, tenant) {
+  const el = $(listId);
+  if (!items.length) { el.innerHTML = '<li class="muted">暂无</li>'; return; }
+  el.innerHTML = items.map(id => `<li><span class="mono">${esc(id)}</span><button class="small danger unbind-${kind}" data-id="${esc(id)}">解绑</button></li>`).join('');
+  el.querySelectorAll('.unbind-' + kind).forEach(b => b.onclick = async () => {
+    const path = kind === 'device' ? '/tenants/' + encodeURIComponent(tenant.id) + '/devices/' : '/tenants/' + encodeURIComponent(tenant.id) + '/remote-agents/';
+    try { await api(path + encodeURIComponent(b.dataset.id), {method: 'DELETE'}); await loadTenantDetails(); }
+    catch (e) { msg(kind === 'device' ? 'devMsg' : 'remMsg', e.message, true); }
+  });
+}
+
+async function createKey() {
+  const t = state.selected; if (!t) return;
+  msg('keysMsg', '');
+  const body = { role: $('keyRole').value, scopes: splitCsv($('keyScopes').value) };
+  try { const res = await api('/tenants/' + encodeURIComponent(t.id) + '/keys', {method: 'POST', body});
+    const box = $('newKeyBox'); box.classList.remove('hidden');
+    box.innerHTML = '新 Key（仅显示一次，请立即保存）：<div class="mono" id="newKeyValue" style="margin-top:6px">' + esc(res.key.key || '') + '</div>';
+    await loadTenantDetails(); }
+  catch (e) { msg('keysMsg', e.message, true); }
+}
+
+async function bindDevice() {
+  const t = state.selected; const id = $('devId').value.trim(); if (!t || !id) return;
+  msg('devMsg', '');
+  try { await api('/tenants/' + encodeURIComponent(t.id) + '/devices', {method: 'POST', body: {device_id: id}}); $('devId').value = ''; await loadTenantDetails(); }
+  catch (e) { msg('devMsg', e.message, true); }
+}
+async function bindRemote() {
+  const t = state.selected; const id = $('remId').value.trim(); if (!t || !id) return;
+  msg('remMsg', '');
+  try { await api('/tenants/' + encodeURIComponent(t.id) + '/remote-agents', {method: 'POST', body: {agent_id: id}}); $('remId').value = ''; await loadTenantDetails(); }
+  catch (e) { msg('remMsg', e.message, true); }
+}
+
+async function loadUsage() {
+  const t = state.selected; if (!t) return;
+  try { const res = await api('/tenants/' + encodeURIComponent(t.id) + '/usage');
+    $('usageBox').textContent = JSON.stringify(res.usage, null, 2) + '  quota=' + JSON.stringify(res.quota); }
+  catch (e) { msg('usageMsg', e.message, true); }
+}
+
+function logout() { state.token = ''; state.selected = null; state.tenants = []; sessionStorage.removeItem(TOKEN_KEY); $('tokenInput').value = ''; $('detail').classList.add('hidden'); $('emptyDetail').classList.remove('hidden'); renderTenants(); setStatus('未连接'); }
+
+$('connectBtn').onclick = connect;
+$('logoutBtn').onclick = logout;
+$('tokenInput').addEventListener('keydown', e => { if (e.key === 'Enter') connect(); });
+$('createBtn').onclick = createTenant;
+$('refreshBtn').onclick = () => state.token ? loadTenants() : setStatus('请输入管理 Token', 'err');
+$('updateBtn').onclick = updateTenant;
+$('deleteSelectedBtn').onclick = deleteSelected;
+$('createKeyBtn').onclick = createKey;
+$('bindDevBtn').onclick = bindDevice;
+$('bindRemBtn').onclick = bindRemote;
+$('refreshUsageBtn').onclick = loadUsage;
+
+if (state.token) { $('tokenInput').value = state.token; connect(); }
+</script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+# 控制面多副本 + 网关集群参考栈（Postgres + Redis）。
+# 说明：仅包含控制面副本与网关；cloud/billing/audit 等业务服务与存储路由未纳入，见 docs/postgres.md。
+x-healthcheck: &healthcheck
+  interval: 10s
+  timeout: 5s
+  retries: 5
+  start_period: 15s
+
+x-phone-ctl: &phone-ctl
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: phone-ctl:0.1.0
+  restart: unless-stopped
+  networks: [cluster]
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: phonectl
+      POSTGRES_PASSWORD: ${PHONECTL_POSTGRES_PASSWORD:-phonectl}
+      POSTGRES_DB: phonectl
+    volumes:
+      - pcpgdata:/var/lib/postgresql/data
+    networks: [cluster]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U phonectl -d phonectl"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    networks: [cluster]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  control-a:
+    <<: *phone-ctl
+    command: ["python", "-m", "phonectl", "serve"]
+    environment:
+      PHONECTL_DB_BACKEND: postgres
+      PHONECTL_POSTGRES_DSN: postgresql://phonectl:${PHONECTL_POSTGRES_PASSWORD:-phonectl}@postgres:5432/phonectl
+      PHONECTL_REDIS_URL: redis://redis:6379
+      PHONECTL_REPLICA_ID: control-a
+      PHONECTL_REPLICA_URL: http://control-a:8840
+      PHONECTL_REPLICA_HEARTBEAT: "5"
+      PHONECTL_HOST: 0.0.0.0
+      PHONECTL_HTTP_PORT: "8840"
+      PHONECTL_TOKEN: ${PHONECTL_TOKEN:-change-me-control-token}
+      PHONECTL_DATA: /data
+      PHONECTL_TENANT_DB: /data/tenants.db
+      PHONECTL_CLOUD_DB: /data/tenants.db
+      PHONECTL_AUDIT_DB: /data/audit.db
+      PHONECTL_BILLING_DB: /data/billing.db
+    volumes:
+      - pcdata-a:/data
+    ports:
+      - "127.0.0.1:${PHONECTL_CONTROL_A_PORT:-8840}:8840"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8840/health', timeout=3).read()"]
+      <<: *healthcheck
+
+  control-b:
+    <<: *phone-ctl
+    command: ["python", "-m", "phonectl", "serve"]
+    environment:
+      PHONECTL_DB_BACKEND: postgres
+      PHONECTL_POSTGRES_DSN: postgresql://phonectl:${PHONECTL_POSTGRES_PASSWORD:-phonectl}@postgres:5432/phonectl
+      PHONECTL_REDIS_URL: redis://redis:6379
+      PHONECTL_REPLICA_ID: control-b
+      PHONECTL_REPLICA_URL: http://control-b:8840
+      PHONECTL_REPLICA_HEARTBEAT: "5"
+      PHONECTL_HOST: 0.0.0.0
+      PHONECTL_HTTP_PORT: "8840"
+      PHONECTL_TOKEN: ${PHONECTL_TOKEN:-change-me-control-token}
+      PHONECTL_DATA: /data
+      PHONECTL_TENANT_DB: /data/tenants.db
+      PHONECTL_CLOUD_DB: /data/tenants.db
+      PHONECTL_AUDIT_DB: /data/audit.db
+      PHONECTL_BILLING_DB: /data/billing.db
+    volumes:
+      - pcdata-b:/data
+    ports:
+      - "127.0.0.1:${PHONECTL_CONTROL_B_PORT:-8841}:8840"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8840/health', timeout=3).read()"]
+      <<: *healthcheck
+
+  gateway:
+    <<: *phone-ctl
+    command:
+      - python
+      - -m
+      - phonectl
+      - gateway
+      - --upstreams
+      - http://control-a:8840,http://control-b:8840
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8860"
+      - --redis-url
+      - redis://redis:6379
+    ports:
+      - "127.0.0.1:${PHONECTL_GATEWAY_PORT:-8860}:8860"
+    depends_on:
+      control-a:
+        condition: service_healthy
+      control-b:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8860/gateway/health', timeout=3).read()"]
+      <<: *healthcheck
+
+networks:
+  cluster: {}
+
+volumes:
+  pcpgdata: {}
+  pcdata-a: {}
+  pcdata-b: {}

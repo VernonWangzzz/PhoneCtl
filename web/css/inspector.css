@@ -1,0 +1,21 @@
+/* inspector.css — 元素检查器：树 + 截图 bbox 叠加 + 属性/选择器。 */
+.insp-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-2); margin-top: 8px; }
+@media (max-width: 720px) { .insp-split { grid-template-columns: 1fr; } }
+
+.insp-tree { border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg); max-height: 320px; overflow: auto; font-size: var(--fs-sm); }
+.insp-node { display: flex; gap: 6px; align-items: center; padding: 3px 6px; cursor: pointer; border-bottom: 1px solid var(--line); }
+.insp-node:hover { background: var(--panel-2); }
+.insp-node.sel { background: color-mix(in srgb, var(--acc) 22%, transparent); }
+.insp-node .ntype { color: var(--mut); font-family: var(--mono); font-size: 10px; min-width: 58px; }
+.insp-node .nlabel { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.insp-shot { position: relative; border: 1px solid var(--line); border-radius: var(--r-sm); background: #000; overflow: hidden; align-self: start; }
+.insp-shot img { width: 100%; display: block; }
+.insp-box {
+  position: absolute; border: 1.5px solid rgba(77, 141, 255, .85); background: rgba(77, 141, 255, .12);
+  pointer-events: none; box-sizing: border-box;
+}
+.insp-box.sel { border-color: var(--warn); background: rgba(255, 176, 32, .18); border-width: 2px; }
+.insp-props { max-height: 150px; }
+.insp-ocr { margin-top: 6px; max-height: 90px; overflow: auto; font-size: var(--fs-xs); color: var(--mut); }
+.insp-draft { margin-top: 6px; }

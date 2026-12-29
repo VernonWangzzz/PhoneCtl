@@ -1,0 +1,5 @@
+{
+  "dsh_version": "0.4.0-alpha.1",
+  "plugin": "@deepseek-ai/dsh-client-ui-phone-ctl",
+  "note": "打包版 Agent 会话页（DSH Web）运行时：@deepseek-ai/dsh 固定版本 + packaging/desktop/agent/plugin/ui-phone-ctl（fork 构建产物）。upstream: https://github.com/deepseek-ai/deepseek-harness (MIT)"
+}

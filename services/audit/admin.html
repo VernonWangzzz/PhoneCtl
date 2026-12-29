@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>phone-ctl 审计日志</title>
+<style>
+  :root{color-scheme:dark;--bg:#0f141a;--panel:#161d26;--border:#2a3543;--text:#e6edf5;--muted:#8b9bb0;--accent:#3b82f6}
+  *{box-sizing:border-box}body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;background:var(--bg);color:var(--text)}
+  header{display:flex;gap:10px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--border);background:var(--panel);position:sticky;top:0;z-index:2;flex-wrap:wrap}
+  header h1{font-size:16px;margin:0 12px 0 0}input,select,button{font:inherit;color:var(--text);background:#0d131a;border:1px solid var(--border);border-radius:6px;padding:6px 9px}
+  button{cursor:pointer;background:#1d2633}button.primary{background:var(--accent);border-color:var(--accent);color:#fff}button.small{padding:3px 8px;font-size:12px}
+  main{padding:16px 20px;max-width:1400px}.panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:14px}.panel h2{font-size:14px;margin:0 0 8px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);vertical-align:top}th{color:var(--muted);font-weight:500}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px}.row label{color:var(--muted);font-size:12px;display:flex;gap:4px;align-items:center}
+  .status{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--border);color:var(--muted)}.status.ok{color:#86efac;border-color:#166534;background:#0f2919}.status.err{color:#fca5a5;border-color:#7f1d1d;background:#2b1212}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;word-break:break-all}.muted{color:var(--muted)}.err{color:#fca5a5;white-space:pre-wrap}
+  pre{background:#0c1320;border:1px solid var(--border);border-radius:6px;padding:8px;overflow:auto;max-height:260px;margin:4px 0 0}
+  .badge{display:inline-block;font-size:11px;padding:1px 6px;border-radius:4px;background:#1e293b;border:1px solid var(--border)}
+</style>
+</head>
+<body>
+<header>
+  <h1>phone-ctl 审计日志</h1>
+  <label class="muted" for="tokenInput">管理 Token</label>
+  <input id="tokenInput" type="password" placeholder="PHONECTL_AUDIT_ADMIN_TOKEN" style="width:250px" autocomplete="off">
+  <button id="connectBtn" class="primary">连接</button>
+  <button id="logoutBtn">清除</button>
+  <span id="status" class="status">未连接</span>
+  <span class="muted">跨服务写操作审计（8855）</span>
+</header>
+<main>
+  <div class="panel">
+    <h2>筛选</h2>
+    <div class="row">
+      <label>service <select id="fService"><option value="">全部</option><option>control</option><option>cloud</option><option>billing</option><option>audit</option><option>market</option><option>license</option></select></label>
+      <label>actor_type <input id="fActorType" placeholder="admin/tenant_key/anonymous" style="width:180px"></label>
+      <label>actor_id <input id="fActorId" placeholder="如 cloud-admin" style="width:150px"></label>
+      <label>action <input id="fAction" placeholder="如 http.post" style="width:130px"></label>
+      <label>target_id <input id="fTargetId" placeholder="/tenants" style="width:180px"></label>
+      <label>result <input id="fResult" placeholder="200/403..." style="width:90px"></label>
+      <label>limit <input id="fLimit" type="number" min="1" max="500" value="100" style="width:80px"></label>
+      <button id="queryBtn" class="primary">查询</button>
+      <button id="resetBtn">重置</button>
+    </div>
+    <div class="row">
+      <span id="summary" class="muted">—</span>
+      <button id="prevBtn" class="small">上一页</button>
+      <button id="nextBtn" class="small">下一页</button>
+    </div>
+    <div id="msg" class="err"></div>
+  </div>
+  <div class="panel">
+    <table>
+      <thead><tr><th>ID</th><th>时间</th><th>service</th><th>actor</th><th>action</th><th>target</th><th>result</th><th>detail</th></tr></thead>
+      <tbody id="eventsBody"><tr><td colspan="8" class="muted">输入管理 Token 并点击「连接」</td></tr></tbody>
+    </table>
+  </div>
+</main>
+<script>
+const TOKEN_KEY='phonectl_audit_admin_token';
+const state={token:sessionStorage.getItem(TOKEN_KEY)||'',offset:0,limit:100,total:0};
+const $=id=>document.getElementById(id);
+const esc=v=>String(v===null||v===undefined?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function setStatus(t,c){const e=$('status');e.textContent=t;e.className='status'+(c?' '+c:'');}
+function msg(t,err){const e=$('msg');e.textContent=t||'';e.className=err?'err':'muted';}
+function fmtTime(ts){if(!ts)return '-';const d=new Date(ts*1000);return isNaN(d)?String(ts):d.toLocaleString();}
+async function api(path){
+  const res=await fetch(path,{headers:{'X-Audit-Admin-Token':state.token}});
+  let data=null;try{data=await res.json();}catch(e){}
+  if(!res.ok){const d=data&&data.detail?(typeof data.detail==='string'?data.detail:JSON.stringify(data.detail)):('HTTP '+res.status);throw new Error(d);}
+  return data;
+}
+function params(){
+  const p=new URLSearchParams();
+  const pairs=[['service',$('fService').value],['actor_type',$('fActorType').value.trim()],['actor_id',$('fActorId').value.trim()],['action',$('fAction').value.trim()],['target_id',$('fTargetId').value.trim()],['result',$('fResult').value.trim()]];
+  for(const [k,v] of pairs){if(v)p.set(k,v);}
+  state.limit=Math.max(1,Math.min(500,Number($('fLimit').value||100)));
+  p.set('limit',String(state.limit));p.set('offset',String(state.offset));
+  return p.toString();
+}
+async function query(){
+  msg('');
+  try{
+    const res=await api('/events?'+params());
+    state.total=res.total||0;const events=res.events||[];
+    $('summary').textContent='共 '+state.total+' 条 · 当前显示 offset='+state.offset+' limit='+state.limit+'（本页 '+events.length+' 条）';
+    $('eventsBody').innerHTML=events.map(e=>`<tr><td class="mono">${esc(e.id)}</td><td>${fmtTime(e.ts)}</td><td><span class="badge">${esc(e.service)}</span></td><td class="mono">${esc(e.actor_type)}/${esc(e.actor_id||'-')}</td><td class="mono">${esc(e.action)}</td><td class="mono">${esc(e.target_type?e.target_type+':':'')}${esc(e.target_id||'-')}</td><td>${esc(e.result)}</td><td><details><summary class="muted">查看</summary><pre>${esc(JSON.stringify(e.detail,null,2))}</pre></details></td></tr>`).join('')||'<tr><td colspan="8" class="muted">无匹配事件</td></tr>';
+    $('prevBtn').disabled=state.offset<=0;
+    $('nextBtn').disabled=state.offset+state.limit>=state.total;
+  }catch(e){msg(e.message,true);}
+}
+async function connect(){
+  const t=$('tokenInput').value.trim();if(!t){setStatus('请输入管理 Token','err');return;}
+  state.token=t;sessionStorage.setItem(TOKEN_KEY,t);state.offset=0;setStatus('连接中…');
+  try{await query();setStatus('已连接','ok');}catch(e){setStatus('连接失败: '+e.message,'err');}
+}
+function logout(){state.token='';sessionStorage.removeItem(TOKEN_KEY);$('tokenInput').value='';state.offset=0;state.total=0;$('eventsBody').innerHTML='<tr><td colspan="8" class="muted">已清除</td></tr>';$('summary').textContent='—';setStatus('未连接');}
+function reset(){for(const id of ['fService','fActorType','fActorId','fAction','fTargetId','fResult'])$(id).value='';$('fLimit').value='100';state.offset=0;}
+$('connectBtn').onclick=connect;
+$('logoutBtn').onclick=logout;
+$('tokenInput').addEventListener('keydown',e=>{if(e.key==='Enter')connect();});
+$('queryBtn').onclick=()=>{state.offset=0;query();};
+$('resetBtn').onclick=()=>{reset();if(state.token)query();};
+$('prevBtn').onclick=()=>{state.offset=Math.max(0,state.offset-state.limit);query();};
+$('nextBtn').onclick=()=>{state.offset+=state.limit;query();};
+if(state.token){$('tokenInput').value=state.token;connect();}
+</script>
+</body>
+</html>

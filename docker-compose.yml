@@ -1,0 +1,194 @@
+name: phone-ctl
+
+# 私有化部署：控制面 + 视觉 + 云控/计费/审计/授权
+# 使用前：cp .env.example .env 并修改所有 token（生产请勿使用默认占位值）
+#   docker compose up -d --build
+
+x-phone-ctl: &phone-ctl-image
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: phone-ctl:0.1.0
+  restart: unless-stopped
+
+x-health: &healthcheck
+  interval: 30s
+  timeout: 5s
+  retries: 3
+  start_period: 20s
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: phonectl
+      POSTGRES_PASSWORD: ${PHONECTL_POSTGRES_PASSWORD:-phonectl}
+      POSTGRES_DB: phonectl
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:15432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U phonectl -d phonectl"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+  vision:
+    build:
+      context: .
+      dockerfile: services/vision/Dockerfile
+    image: phonectl-vision:0.3.0
+    restart: unless-stopped
+    environment:
+      PHONECTL_VISION_HOST: 0.0.0.0
+      PHONECTL_VISION_PORT: "8850"
+      PHONECTL_VISION_WARMUP: "1"
+      PHONECTL_YOLO_MODEL: /models/yolox_tiny.onnx
+    ports:
+      - "127.0.0.1:8850:8850"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8850/health', timeout=3).read()"]
+      <<: *healthcheck
+
+  control:
+    <<: *phone-ctl-image
+    command: ["python", "-m", "phonectl", "serve"]
+    environment:
+      PHONECTL_DB_BACKEND: ${PHONECTL_DB_BACKEND:-sqlite}
+      PHONECTL_POSTGRES_DSN: ${PHONECTL_POSTGRES_DSN:-postgresql://phonectl:${PHONECTL_POSTGRES_PASSWORD:-phonectl}@postgres:5432/phonectl}
+      PHONECTL_HOST: 0.0.0.0
+      PHONECTL_HTTP_PORT: "8840"
+      PHONECTL_MCP_PORT: "8841"
+      PHONECTL_TOKEN: ${PHONECTL_TOKEN:-change-me-control-token}
+      PHONECTL_SCRIPT_KEY: ${PHONECTL_SCRIPT_KEY:-}
+      PHONECTL_VISION_URL: http://vision:8850
+      PHONECTL_DATA: /data
+      PHONECTL_TENANT_DB: /data/tenants.db
+      PHONECTL_CLOUD_DB: /data/tenants.db
+      PHONECTL_BILLING_DB: /data/billing.db
+      PHONECTL_AUDIT_DB: /data/audit.db
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-}
+    volumes:
+      - phone_ctl_data:/data
+    ports:
+      - "127.0.0.1:8840:8840"
+      - "127.0.0.1:8841:8841"
+    depends_on:
+      vision:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8840/health', timeout=3).read()"]
+      <<: *healthcheck
+
+  cloud:
+    <<: *phone-ctl-image
+    command: ["python", "-m", "services.cloud.app"]
+    environment:
+      PHONECTL_DB_BACKEND: ${PHONECTL_DB_BACKEND:-sqlite}
+      PHONECTL_POSTGRES_DSN: ${PHONECTL_POSTGRES_DSN:-postgresql://phonectl:${PHONECTL_POSTGRES_PASSWORD:-phonectl}@postgres:5432/phonectl}
+      PHONECTL_CLOUD_HOST: 0.0.0.0
+      PHONECTL_CLOUD_PORT: "8853"
+      PHONECTL_CLOUD_ADMIN_TOKEN: ${PHONECTL_CLOUD_ADMIN_TOKEN:-change-me-cloud-admin}
+      PHONECTL_CLOUD_DB: /data/tenants.db
+      PHONECTL_TENANT_DB: /data/tenants.db
+      PHONECTL_AUDIT_DB: /data/audit.db
+    volumes:
+      - phone_ctl_data:/data
+    ports:
+      - "127.0.0.1:8853:8853"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8853/health', timeout=3).read()"]
+      <<: *healthcheck
+
+  billing:
+    <<: *phone-ctl-image
+    command: ["python", "-m", "services.billing.app"]
+    environment:
+      PHONECTL_DB_BACKEND: ${PHONECTL_DB_BACKEND:-sqlite}
+      PHONECTL_POSTGRES_DSN: ${PHONECTL_POSTGRES_DSN:-postgresql://phonectl:${PHONECTL_POSTGRES_PASSWORD:-phonectl}@postgres:5432/phonectl}
+      PHONECTL_BILLING_HOST: 0.0.0.0
+      PHONECTL_BILLING_PORT: "8854"
+      PHONECTL_BILLING_ADMIN_TOKEN: ${PHONECTL_BILLING_ADMIN_TOKEN:-change-me-billing-admin}
+      PHONECTL_BILLING_WEBHOOK_SECRET: ${PHONECTL_BILLING_WEBHOOK_SECRET:-change-me-webhook-secret}
+      PHONECTL_BILLING_DB: /data/billing.db
+      PHONECTL_TENANT_DB: /data/tenants.db
+      PHONECTL_AUDIT_DB: /data/audit.db
+    volumes:
+      - phone_ctl_data:/data
+    ports:
+      - "127.0.0.1:8854:8854"
+    depends_on:
+      cloud:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8854/health', timeout=3).read()"]
+      <<: *healthcheck
+
+  audit:
+    <<: *phone-ctl-image
+    command: ["python", "-m", "services.audit.app"]
+    environment:
+      PHONECTL_DB_BACKEND: ${PHONECTL_DB_BACKEND:-sqlite}
+      PHONECTL_POSTGRES_DSN: ${PHONECTL_POSTGRES_DSN:-postgresql://phonectl:${PHONECTL_POSTGRES_PASSWORD:-phonectl}@postgres:5432/phonectl}
+      PHONECTL_AUDIT_HOST: 0.0.0.0
+      PHONECTL_AUDIT_PORT: "8855"
+      PHONECTL_AUDIT_ADMIN_TOKEN: ${PHONECTL_AUDIT_ADMIN_TOKEN:-change-me-audit-admin}
+      PHONECTL_AUDIT_DB: /data/audit.db
+      PHONECTL_AUDIT_ALERT_RULES: ${PHONECTL_AUDIT_ALERT_RULES:-}
+      PHONECTL_AUDIT_ALERT_WEBHOOK: ${PHONECTL_AUDIT_ALERT_WEBHOOK:-}
+    volumes:
+      - phone_ctl_data:/data
+    ports:
+      - "127.0.0.1:8855:8855"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8855/health', timeout=3).read()"]
+      <<: *healthcheck
+
+  market:
+    <<: *phone-ctl-image
+    command: ["python", "-m", "services.market.app"]
+    environment:
+      PHONECTL_DB_BACKEND: ${PHONECTL_DB_BACKEND:-sqlite}
+      PHONECTL_POSTGRES_DSN: ${PHONECTL_POSTGRES_DSN:-postgresql://phonectl:${PHONECTL_POSTGRES_PASSWORD:-phonectl}@postgres:5432/phonectl}
+      PHONECTL_MARKET_HOST: 0.0.0.0
+      PHONECTL_MARKET_PORT: "8856"
+      PHONECTL_MARKET_ADMIN_TOKEN: ${PHONECTL_MARKET_ADMIN_TOKEN:-change-me-market-admin}
+      PHONECTL_MARKET_DB: /data/market.db
+      PHONECTL_AUDIT_DB: /data/audit.db
+    volumes:
+      - phone_ctl_data:/data
+    ports:
+      - "127.0.0.1:8856:8856"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8856/health', timeout=3).read()"]
+      <<: *healthcheck
+
+  licensing:
+    <<: *phone-ctl-image
+    command: ["python", "-m", "services.licensing.app"]
+    environment:
+      PHONECTL_DB_BACKEND: ${PHONECTL_DB_BACKEND:-sqlite}
+      PHONECTL_POSTGRES_DSN: ${PHONECTL_POSTGRES_DSN:-postgresql://phonectl:${PHONECTL_POSTGRES_PASSWORD:-phonectl}@postgres:5432/phonectl}
+      PHONECTL_LICENSE_HOST: 0.0.0.0
+      PHONECTL_LICENSE_PORT: "8852"
+      PHONECTL_LICENSE_PUBLIC_KEY: ${PHONECTL_LICENSE_PUBLIC_KEY:-}
+      PHONECTL_LICENSE_PRIVATE_KEY: ${PHONECTL_LICENSE_PRIVATE_KEY:-}
+      PHONECTL_LICENSE_DB: /data/licensing.db
+      PHONECTL_LICENSE_LEASE_TTL: ${PHONECTL_LICENSE_LEASE_TTL:-120}
+      PHONECTL_LICENSE_ADMIN_TOKEN: ${PHONECTL_LICENSE_ADMIN_TOKEN:-}
+      PHONECTL_SCRIPT_HMAC_SECRET: ${PHONECTL_SCRIPT_HMAC_SECRET:-}
+      PHONECTL_SCRIPT_SESSION_TTL: ${PHONECTL_SCRIPT_SESSION_TTL:-300}
+    volumes:
+      - phone_ctl_data:/data
+    ports:
+      - "127.0.0.1:8852:8852"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8852/health', timeout=3).read()"]
+      <<: *healthcheck
+
+volumes:
+  phone_ctl_data:
+  pgdata:

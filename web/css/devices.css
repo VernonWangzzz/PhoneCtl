@@ -1,0 +1,64 @@
+/* devices.css — 设备宫格、卡片、投屏区、遮罩、指标角标、操作条。 */
+/* 卡片定宽（220–260），不再 1fr 拉满——单设备/窄窗口时不会变成一整块超宽卡片 */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 260px)); gap: var(--sp-4); align-items: start; justify-content: start; }
+.grid .empty { padding: var(--sp-4); border: 1px dashed var(--line-2); border-radius: var(--r-md); font-size: var(--fs-md); }
+
+.card {
+  width: 100%; max-width: 260px;
+  border: 1px solid var(--line); border-radius: var(--r-lg); padding: 10px;
+  background: var(--panel); display: flex; flex-direction: column; gap: 8px; position: relative;
+}
+.card.on { border-color: var(--acc); box-shadow: 0 0 0 1px color-mix(in srgb, var(--acc) 40%, transparent); }
+.card.focused { border-color: var(--acc); }
+.card .head { display: flex; gap: 6px; align-items: center; }
+.card .head .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.card .head .name:hover { color: var(--acc); }
+/* 勾选框常显但弱化（0.55），鼠标移到卡片/已勾选/聚焦时变实心——不然不 hover 看不出这里能勾选 */
+.card .head .sel { accent-color: var(--acc); opacity: .55; transition: opacity .12s ease; cursor: pointer; width: 15px; height: 15px; }
+.card:hover .head .sel, .card.on .head .sel, .card .head .sel:focus-visible { opacity: 1; }
+@media (hover: none) { .card .head .sel { opacity: 1; } }
+.card .pico { color: var(--mut); display: inline-flex; }
+.card .pill.drv { font-size: 10px; padding: 0 6px; color: var(--mut); background: transparent; border-color: var(--line); }
+
+/* 用 max-width = 62vh × 手机宽高比 来限高（而不是给容器写 max-height）：
+   给容器 max-height 会把高度压小、宽度不变 → 容器比例变宽，object-fit:contain 就会在画面两侧留黑边 */
+.shot { position: relative; width: 100%; aspect-ratio: 402 / 874; max-width: calc(62vh * 402 / 874); margin-inline: auto; background: #000; border-radius: var(--r-md); overflow: hidden; cursor: crosshair; }
+.shot img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.overlay {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
+  padding: 14px; background: rgba(0, 0, 0, .55); color: #fff; font-size: var(--fs-md); pointer-events: none;
+}
+.overlay.hidden { display: none; }
+.loading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--fg-2); font-size: var(--fs-sm); background: #05070a; animation: pulse 1.4s ease-in-out infinite;
+  pointer-events: none;
+}
+.loading.hidden { display: none; }
+@keyframes pulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+.metrics {
+  position: absolute; right: 6px; top: 6px; font-family: var(--mono); font-size: 10px;
+  background: rgba(0, 0, 0, .5); color: #cfd5e4; padding: 1px 6px; border-radius: 99px; pointer-events: none;
+}
+.metrics:empty { display: none; }
+.metrics.err { color: var(--err); }
+.retry-btn { position: absolute; left: 50%; bottom: 42px; transform: translateX(-50%); z-index: 3; }
+
+.devbar { display: flex; gap: 4px; align-items: center; }
+.devbar button {
+  background: transparent; border: 1px solid var(--line); color: var(--fg-2);
+  border-radius: var(--r-sm); padding: 4px 6px; cursor: pointer; display: inline-flex; align-items: center;
+}
+.devbar button:hover { background: var(--panel-2); color: var(--fg); border-color: var(--line-2); }
+.devbar .devbar-label { font-size: var(--fs-xs); color: var(--mut); margin-left: auto; }
+
+.card-menu {
+  position: absolute; left: 8px; top: 8px; z-index: 5; background: var(--panel);
+  border: 1px solid var(--line-2); border-radius: var(--r-md); box-shadow: var(--shadow);
+  padding: 4px; display: flex; flex-direction: column; min-width: 170px;
+}
+.card-menu button {
+  background: transparent; border: 0; color: var(--fg-2); text-align: left; cursor: pointer;
+  padding: 6px 8px; border-radius: var(--r-sm); font-size: var(--fs-sm); display: flex; gap: 6px; align-items: center;
+}
+.card-menu button:hover { background: var(--panel-2); color: var(--fg); }

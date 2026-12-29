@@ -1,0 +1,72 @@
+{
+  "name": "phonectl-desktop",
+  "version": "0.1.0",
+  "description": "PhoneCtl desktop shell (Electron)：本机控制面 + 设备墙网页窗口",
+  "main": "main.js",
+  "author": "PhoneCtl contributors",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist:mac": "electron-builder --mac dir",
+    "dist:win": "electron-builder --win zip",
+    "dist:linux": "electron-builder --linux AppImage"
+  },
+  "devDependencies": {
+    "electron": "40.10.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.phonectl.desktop",
+    "productName": "PhoneCtl",
+    "electronVersion": "40.10.2",
+    "asar": true,
+    "npmRebuild": false,
+    "directories": {
+      "output": "out",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../sidecar",
+        "to": "bin"
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "icon": "AppIcon.icns",
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "identity": null,
+      "extendInfo": {
+        "CFBundleDisplayName": "PhoneCtl",
+        "NSHumanReadableCopyright": "phone-ctl"
+      }
+    },
+    "win": {
+      "icon": "AppIcon.ico",
+      "target": [
+        "zip"
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Development",
+      "icon": "AppIcon.png"
+    }
+  }
+}

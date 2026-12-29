@@ -1,0 +1,29 @@
+{
+  "_说明": [
+    "iOS 真机巡检（设备 A 的 iPhone 16 Pro，402x874）。用系统「设置」做无害冒烟：",
+    "launch → 等无线局域网页 → 取证 → 返回 → 等根列表出现「通用」→ 取证。"
+  ],
+  "ios-settings": {
+    "description": "iOS 设置：启动 → OCR/树回设置根页 → 等根页 → 点无线局域网 → 期望说明文案（幂等：已在任意子页/根页都能回到根页）",
+    "variables": {
+      "bundle": "com.apple.Preferences"
+    },
+    "steps": [
+      "launch {{bundle}}",
+      "sleep 2",
+      {
+        "op": "click_text 设置",
+        "timeout": 5,
+        "on_error": "continue",
+        "note": "WLAN/通用页的返回按钮或设置根页标题；回根页"
+      },
+      "sleep 1",
+      "wait 飞行模式 6",
+      "observe",
+      "tap 无线局域网",
+      "sleep 1",
+      "observe",
+      "expect 接入无线局域网"
+    ]
+  }
+}

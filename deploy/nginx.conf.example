@@ -1,0 +1,76 @@
+# 反向代理示例：Nginx + TLS 终止
+# 用法：申请/放置证书后把证书路径、server_name 替换为实际值；
+#       `nginx -t -c /path/to/nginx.conf.example` 可做语法校验（需按实际路径调整）。
+# 仅暴露控制面；管理台/指标只在内网监听。
+
+server_tokens off;
+
+# 控制面：HTTPS（公网/内网均可），带 token 鉴权
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name control.example.com;
+
+    ssl_certificate     /etc/ssl/phonectl/control.crt;
+    ssl_certificate_key /etc/ssl/phonectl/control.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "no-referrer" always;
+
+    client_max_body_size 32m;  # 上传截图/模板/脚本
+
+    location / {
+        proxy_pass http://127.0.0.1:8840;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # SSE / WebSocket（/devices/{id}/stream、/agent/ws 等）
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_buffering off;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }
+
+    # 公网默认屏蔽指标与设备墙页面（按需放开）
+    location = /metrics { deny all; }
+}
+
+# 管理台（cloud/billing/audit/market/licensing）：仅内网 IP 访问 + 建议加 auth_basic
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name admin.internal.example.com;
+
+    ssl_certificate     /etc/ssl/phonectl/admin.crt;
+    ssl_certificate_key /etc/ssl/phonectl/admin.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    allow 10.0.0.0/8;
+    allow 192.168.0.0/16;
+    allow 127.0.0.1;
+    deny all;
+
+    # auth_basic "phone-ctl admin";
+    # auth_basic_user_file /etc/nginx/htpasswd;
+
+    location /cloud/     { proxy_pass http://127.0.0.1:8853/; }
+    location /billing/   { proxy_pass http://127.0.0.1:8854/; }
+    location /audit/     { proxy_pass http://127.0.0.1:8855/; }
+    location /market/    { proxy_pass http://127.0.0.1:8856/; }
+    location /licensing/ { proxy_pass http://127.0.0.1:8852/; }
+    location /           { return 404; }
+}
+
+# HTTP → HTTPS 重定向
+server {
+    listen 80;
+    server_name control.example.com admin.internal.example.com;
+    return 301 https://$host$request_uri;
+}

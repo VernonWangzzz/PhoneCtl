@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>phone-ctl 计费管理台</title>
+<style>
+  :root{color-scheme:dark;--bg:#0f141a;--panel:#161d26;--border:#2a3543;--text:#e6edf5;--muted:#8b9bb0;--accent:#3b82f6}
+  *{box-sizing:border-box}body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;background:var(--bg);color:var(--text)}
+  header{display:flex;gap:10px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--border);background:var(--panel);position:sticky;top:0;z-index:2;flex-wrap:wrap}
+  header h1{font-size:16px;margin:0 12px 0 0}input,select,button{font:inherit;color:var(--text);background:#0d131a;border:1px solid var(--border);border-radius:6px;padding:6px 9px}
+  button{cursor:pointer;background:#1d2633}button.primary{background:var(--accent);border-color:var(--accent);color:#fff}button.small{padding:2px 7px;font-size:12px}button.danger{background:#3b1515;border-color:#7f1d1d;color:#fca5a5}
+  main{padding:16px 20px;display:grid;gap:14px;max-width:1280px}.panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px}.panel h2{font-size:14px;margin:0 0 8px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);vertical-align:top}th{color:var(--muted);font-weight:500}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}.row label{color:var(--muted);font-size:12px;display:flex;gap:4px;align-items:center}
+  .status{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--border);color:var(--muted)}.status.ok{color:#86efac;border-color:#166534;background:#0f2919}.status.err{color:#fca5a5;border-color:#7f1d1d;background:#2b1212}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;word-break:break-all}.muted{color:var(--muted)}.err{color:#fca5a5;white-space:pre-wrap}
+  .secret{background:#0c1b2f;border:1px dashed #2563eb;border-radius:6px;padding:8px;margin:8px 0}
+  .badge{display:inline-block;font-size:11px;padding:1px 6px;border-radius:4px;background:#1e293b;border:1px solid var(--border)}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>phone-ctl 计费管理台</h1>
+  <label class="muted" for="tokenInput">管理 Token</label>
+  <input id="tokenInput" type="password" placeholder="PHONECTL_BILLING_ADMIN_TOKEN" style="width:260px" autocomplete="off">
+  <button id="connectBtn" class="primary">连接</button>
+  <button id="logoutBtn">清除</button>
+  <span id="status" class="status">未连接</span>
+  <span class="muted">套餐/卡密/订单/账本/支付事件（8854）</span>
+</header>
+<main>
+  <div class="panel">
+    <h2>套餐 <button id="refreshPlansBtn" class="small">刷新</button></h2>
+    <table><thead><tr><th>ID</th><th>名称</th><th>价格(分)</th><th>天数</th><th>设备</th><th>并发</th><th>任务/天</th><th>启用</th></tr></thead><tbody id="plansBody"></tbody></table>
+    <div id="plansMsg" class="err"></div>
+  </div>
+
+  <div class="panel">
+    <h2>卡密 <button id="refreshCardsBtn" class="small">刷新列表</button></h2>
+    <div class="row">
+      <label>套餐 <select id="cardPlan"></select></label>
+      <label>数量 <input id="cardCount" type="number" min="1" max="1000" value="3" style="width:80px"></label>
+      <label>天数 <input id="cardDays" type="number" min="1" placeholder="默认" style="width:80px"></label>
+      <label>批次 <input id="cardBatch" placeholder="可选" style="width:130px"></label>
+      <button id="genCardsBtn" class="primary">生成卡密</button>
+    </div>
+    <div id="newCardsBox" class="secret hidden"></div>
+    <div class="row">
+      <label>筛选 redeemed <select id="cardsFilter"><option value="">全部</option><option value="false">未兑换</option><option value="true">已兑换</option></select></label>
+      <button id="filterCardsBtn" class="small">应用</button>
+    </div>
+    <table><thead><tr><th>ID</th><th>批次</th><th>末4位</th><th>套餐</th><th>天数</th><th>已兑换</th><th>租户</th><th>过期</th></tr></thead><tbody id="cardsBody"></tbody></table>
+    <div id="cardsMsg" class="err"></div>
+  </div>
+
+  <div class="panel">
+    <h2>订单 <button id="refreshOrdersBtn" class="small">刷新</button></h2>
+    <div class="row">
+      <label>租户 ID <input id="ordTenant" placeholder="t_..." style="width:150px"></label>
+      <label>套餐 <select id="ordPlan"></select></label>
+      <label>金额(分) <input id="ordAmount" type="number" min="0" placeholder="默认套餐价" style="width:110px"></label>
+      <label>备注 <input id="ordNote" placeholder="可选" style="width:140px"></label>
+      <button id="createOrderBtn" class="primary">创建订单</button>
+    </div>
+    <table><thead><tr><th>订单</th><th>租户</th><th>套餐</th><th>金额</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead><tbody id="ordersBody"></tbody></table>
+    <div id="ordersMsg" class="err"></div>
+  </div>
+
+  <div class="panel">
+    <h2>账本 <button id="refreshLedgerBtn" class="small">刷新</button></h2>
+    <table><thead><tr><th>时间</th><th>租户</th><th>类型</th><th>金额(分)</th><th>关联</th><th>备注</th></tr></thead><tbody id="ledgerBody"></tbody></table>
+    <div id="ledgerMsg" class="err"></div>
+  </div>
+
+  <div class="panel">
+    <h2>支付回调事件 <button id="refreshWebhookBtn" class="small">刷新</button></h2>
+    <table><thead><tr><th>事件 ID</th><th>订单</th><th>状态</th><th>时间</th></tr></thead><tbody id="webhookBody"></tbody></table>
+    <div id="webhookMsg" class="err"></div>
+  </div>
+</main>
+<script>
+const TOKEN_KEY='phonectl_billing_admin_token';
+const state={token:sessionStorage.getItem(TOKEN_KEY)||'',plans:[],orders:[]};
+const $=id=>document.getElementById(id);
+const esc=v=>String(v===null||v===undefined?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function setStatus(t,c){const e=$('status');e.textContent=t;e.className='status'+(c?' '+c:'');}
+function msg(id,t,err){const e=$(id);if(!e)return;e.textContent=t||'';e.className=err?'err':'muted';}
+function fmtTime(ts){if(!ts)return '-';const d=new Date(ts*1000);return isNaN(d)?String(ts):d.toLocaleString();}
+async function api(path,opts={}){
+  const headers=Object.assign({},opts.headers||{});
+  if(state.token) headers['X-Billing-Admin-Token']=state.token;
+  if(opts.body!==undefined && typeof opts.body!=='string'){headers['Content-Type']='application/json';opts.body=JSON.stringify(opts.body);}
+  const res=await fetch(path,Object.assign({},opts,{headers}));
+  let data=null;try{data=await res.json();}catch(e){data=null;}
+  if(!res.ok){const d=data&&data.detail? (typeof data.detail==='string'?data.detail:JSON.stringify(data.detail)):('HTTP '+res.status);throw new Error(d);}
+  return data;
+}
+async function connect(){
+  const t=$('tokenInput').value.trim();if(!t){setStatus('请输入管理 Token','err');return;}
+  state.token=t;sessionStorage.setItem(TOKEN_KEY,t);setStatus('连接中…');
+  try{await loadAll();setStatus('已连接','ok');}catch(e){setStatus('连接失败: '+e.message,'err');}
+}
+function logout(){state.token='';sessionStorage.removeItem(TOKEN_KEY);$('tokenInput').value='';setStatus('未连接');['plansBody','cardsBody','ordersBody','ledgerBody','webhookBody'].forEach(id=>$(id).innerHTML='');}
+function planOptions(){return state.plans.map(p=>`<option value="${esc(p.id)}">${esc(p.name||p.id)}</option>`).join('');}
+function fillPlanSelects(){const html=planOptions();for(const id of ['cardPlan','ordPlan']){const e=$(id);const cur=e.value;e.innerHTML=html;if(html.includes('value="'+cur+'"'))e.value=cur;}}
+async function loadAll(){
+  await loadPlans();
+  await Promise.all([loadCards(),loadOrders(),loadLedger(),loadWebhook()]);
+}
+async function loadPlans(){
+  msg('plansMsg','');
+  try{const res=await api('/plans');state.plans=res.plans||[];fillPlanSelects();
+    $('plansBody').innerHTML=state.plans.map(p=>`<tr><td class="mono">${esc(p.id)}</td><td>${esc(p.name)}</td><td>${esc(p.price_cents)}</td><td>${esc(p.days)}</td><td>${esc(p.max_devices)}</td><td>${esc(p.max_concurrency)}</td><td>${esc(p.max_tasks_per_day)}</td><td>${p.active===false?'否':'是'}</td></tr>`).join('')||'<tr><td colspan="8" class="muted">无套餐</td></tr>';
+  }catch(e){msg('plansMsg',e.message,true);}
+}
+async function loadCards(){
+  msg('cardsMsg','');
+  const f=$('cardsFilter').value;const path='/cards'+(f?'?redeemed='+f:'');
+  try{const res=await api(path);const cards=res.cards||[];
+    $('cardsBody').innerHTML=cards.map(c=>`<tr><td class="mono">${esc(c.code_hash||'-')}</td><td>${esc(c.batch||'-')}</td><td class="mono">…${esc(c.tail||'')}</td><td>${esc(c.plan_id)}</td><td>${esc(c.days)}</td><td>${c.redeemed?'是':'否'}</td><td class="mono">${esc(c.redeemed_by||'-')}</td><td>${esc(c.expires_at?fmtTime(c.expires_at):'-')}</td></tr>`).join('')||'<tr><td colspan="8" class="muted">暂无卡密</td></tr>';
+  }catch(e){msg('cardsMsg',e.message,true);}
+}
+async function generateCards(){
+  msg('cardsMsg','');const box=$('newCardsBox');
+  const plan=$('cardPlan').value;if(!plan){msg('cardsMsg','请先选择套餐',true);return;}
+  const body={plan_id:plan,count:Number($('cardCount').value||1)};
+  const days=$('cardDays').value;if(days)body.days=Number(days);
+  const batch=$('cardBatch').value.trim();if(batch)body.batch=batch;
+  try{const res=await api('/cards/generate',{method:'POST',body});
+    box.classList.remove('hidden');
+    const codes=res.codes||[];
+    box.innerHTML='<b>新生成卡密（仅显示这一次，库中只存哈希）：</b><div class="mono" id="newCardCodes">'+codes.map(esc).join('<br>')+'</div><div class="muted">batch='+esc(res.batch)+' count='+esc(codes.length)+'</div>';
+    await loadCards();
+  }catch(e){msg('cardsMsg',e.message,true);}
+}
+async function loadOrders(){
+  msg('ordersMsg','');
+  try{const res=await api('/orders');state.orders=res.orders||[];
+    $('ordersBody').innerHTML=state.orders.map(o=>{
+      const acts=[];
+      if(o.status==='pending'){acts.push(`<button class="small pay-order" data-id="${esc(o.order_id)}">支付</button>`);acts.push(`<button class="small cancel-order" data-id="${esc(o.order_id)}">取消</button>`);}
+      if(o.status==='paid'){acts.push(`<button class="small danger refund-order" data-id="${esc(o.order_id)}">退款</button>`);}
+      return `<tr><td class="mono">${esc(o.order_id)}</td><td class="mono">${esc(o.tenant_id)}</td><td>${esc(o.plan_id)}</td><td>${esc(o.amount_cents)}</td><td><span class="badge">${esc(o.status)}</span></td><td>${fmtTime(o.created_at)}</td><td>${acts.join(' ')}</td></tr>`;
+    }).join('')||'<tr><td colspan="7" class="muted">暂无订单</td></tr>';
+    $('ordersBody').querySelectorAll('.pay-order').forEach(b=>b.onclick=()=>orderAction(b.dataset.id,'pay'));
+    $('ordersBody').querySelectorAll('.cancel-order').forEach(b=>b.onclick=()=>orderAction(b.dataset.id,'cancel'));
+    $('ordersBody').querySelectorAll('.refund-order').forEach(b=>b.onclick=()=>orderAction(b.dataset.id,'refund'));
+  }catch(e){msg('ordersMsg',e.message,true);}
+}
+async function createOrder(){
+  msg('ordersMsg','');
+  const body={tenant_id:$('ordTenant').value.trim(),plan_id:$('ordPlan').value};
+  if(!body.tenant_id){msg('ordersMsg','请填写租户 ID',true);return;}
+  const amt=$('ordAmount').value;if(amt!=='')body.amount_cents=Number(amt);
+  const note=$('ordNote').value.trim();if(note)body.note=note;
+  try{await api('/orders',{method:'POST',body});$('ordTenant').value='';$('ordNote').value='';await loadOrders();await loadLedger();}
+  catch(e){msg('ordersMsg',e.message,true);}
+}
+async function orderAction(id,kind){
+  msg('ordersMsg','');
+  try{
+    if(kind==='refund'){const reason=prompt('退款原因','')||'';await api('/orders/'+encodeURIComponent(id)+'/refund',{method:'POST',body:{reason}});}
+    else if(kind==='pay'){await api('/orders/'+encodeURIComponent(id)+'/pay',{method:'POST',body:{}});}
+    else{await api('/orders/'+encodeURIComponent(id)+'/cancel',{method:'POST'});}
+    await loadOrders();await loadLedger();
+  }catch(e){msg('ordersMsg',e.message,true);}
+}
+async function loadLedger(){
+  msg('ledgerMsg','');
+  try{const res=await api('/ledger');const rows=res.ledger||[];
+    $('ledgerBody').innerHTML=rows.map(x=>`<tr><td>${fmtTime(x.created_at)}</td><td class="mono">${esc(x.tenant_id||'-')}</td><td>${esc(x.kind)}</td><td>${esc(x.amount_cents)}</td><td class="mono">${esc(x.ref||'-')}</td><td>${esc(x.note||'-')}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">暂无账本记录</td></tr>';
+  }catch(e){msg('ledgerMsg',e.message,true);}
+}
+async function loadWebhook(){
+  msg('webhookMsg','');
+  try{const res=await api('/webhook/events');const rows=res.events||[];
+    $('webhookBody').innerHTML=rows.map(x=>`<tr><td class="mono">${esc(x.event_id)}</td><td class="mono">${esc(x.order_id)}</td><td>${esc(x.status)}</td><td>${fmtTime(x.received_at||x.created_at||x.ts)}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">暂无事件</td></tr>';
+  }catch(e){msg('webhookMsg',e.message,true);}
+}
+$('connectBtn').onclick=connect;
+$('logoutBtn').onclick=logout;
+$('tokenInput').addEventListener('keydown',e=>{if(e.key==='Enter')connect();});
+$('refreshPlansBtn').onclick=()=>state.token?loadPlans():setStatus('请输入管理 Token','err');
+$('refreshCardsBtn').onclick=()=>state.token?loadCards():setStatus('请输入管理 Token','err');
+$('filterCardsBtn').onclick=()=>state.token?loadCards():setStatus('请输入管理 Token','err');
+$('genCardsBtn').onclick=generateCards;
+$('refreshOrdersBtn').onclick=()=>state.token?loadOrders():setStatus('请输入管理 Token','err');
+$('createOrderBtn').onclick=createOrder;
+$('refreshLedgerBtn').onclick=()=>state.token?loadLedger():setStatus('请输入管理 Token','err');
+$('refreshWebhookBtn').onclick=()=>state.token?loadWebhook():setStatus('请输入管理 Token','err');
+if(state.token){$('tokenInput').value=state.token;connect();}
+</script>
+</body>
+</html>

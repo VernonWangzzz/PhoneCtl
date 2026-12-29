@@ -1,0 +1,14 @@
+{
+  "demo-observe": {
+    "description": "跨平台只读示例：观察两次并记录日志",
+    "steps": ["observe", "sleep 0.1", "observe", "log demo done"]
+  },
+  "android-settings": {
+    "description": "Android 打开设置并等待出现设置文本",
+    "steps": ["launch com.android.settings", "wait 设置", "observe"]
+  },
+  "ios-settings": {
+    "description": "iOS 通过 WDA 打开系统设置",
+    "steps": ["launch com.apple.Preferences", "wait 设置", "observe"]
+  }
+}

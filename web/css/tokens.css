@@ -1,0 +1,64 @@
+/* tokens.css — 设计令牌（v2）。颜色/间距/圆角/字号/层级统一在这里改。 */
+:root {
+  --bg: #0f1115;
+  --bg-elev: #151821;
+  --panel: #171a21;
+  --panel-2: #1d212b;
+  --line: #2a2f3a;
+  --line-2: #353b48;
+  --fg: #e8ebf2;
+  --fg-2: #b7bdd0;
+  --mut: #8b93a7;
+  --acc: #4d8dff;
+  --acc-2: #3b74e0;
+  --ok: #31c48d;
+  --warn: #ffb020;
+  --err: #f26d6d;
+
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 13px;
+  --fs-lg: 15px;
+  --fs-xl: 18px;
+
+  --z-drawer: 40;
+  --z-modal: 60;
+  --z-toast: 80;
+
+  --header-h: 54px;
+  --dock-w: 384px;
+  --shadow: 0 10px 30px rgba(0, 0, 0, .5);
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+:root[data-theme="light"] {
+  --bg: #f4f6fb;
+  --bg-elev: #ffffff;
+  --panel: #ffffff;
+  --panel-2: #eef1f7;
+  --line: #d8dde8;
+  --line-2: #c3cad8;
+  --fg: #1a2030;
+  --fg-2: #3a4258;
+  --mut: #667089;
+  --acc: #2f6fed;
+  --acc-2: #2559c4;
+  --ok: #12996b;
+  --warn: #b26a00;
+  --err: #d64545;
+  --shadow: 0 10px 30px rgba(20, 30, 60, .18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+}

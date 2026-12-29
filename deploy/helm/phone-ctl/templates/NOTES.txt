@@ -1,0 +1,18 @@
+phone-ctl installed (release: {{ .Release.Name }}).
+
+Components (ClusterIP, in-cluster only):
+{{- range $name, $c := .Values.components }}
+  - {{ include "phone-ctl.fullname" $ }}-{{ $name }}:{{ $c.port }}
+{{- end }}
+
+控制面（需 token；端口转发）：
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "phone-ctl.fullname" . }}-control 8840:8840
+  curl -H "X-PhoneCtl-Token: <PHONECTL_TOKEN>" http://127.0.0.1:8840/health
+
+管理台（cloud/billing/audit/licensing）只监听集群内；按需 port-forward 到 8853/8854/8855/8852。
+{{- if not .Values.tokens.existingSecret }}
+⚠ 当前使用 values 里的占位 token 创建了 Secret；生产请改用 tokens.existingSecret。
+{{- end }}
+{{- if .Values.ingress.enabled }}
+Ingress：http{{ if .Values.ingress.tls.enabled }}s{{ end }}://{{ .Values.ingress.host }}/
+{{- end }}

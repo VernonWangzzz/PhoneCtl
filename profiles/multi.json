@@ -1,0 +1,59 @@
+{
+  "_说明": [
+    "双端同时在线时的一次 fanout：按平台各跑自己的无害流程。",
+    "用法： phonectl fanout --flow-map ios=ios-settings,android=android-settings --flows profiles/multi.json"
+  ],
+  "ios-settings": {
+    "description": "iOS 设置：启动 → OCR/树回设置根页 → 等根页 → 点无线局域网 → 期望说明文案（幂等：已在任意子页/根页都能回到根页）",
+    "variables": {
+      "bundle": "com.apple.Preferences"
+    },
+    "steps": [
+      "launch {{bundle}}",
+      "sleep 2",
+      {
+        "op": "click_text 设置",
+        "timeout": 5,
+        "on_error": "continue",
+        "note": "WLAN/通用页的返回按钮或设置根页标题；回根页"
+      },
+      "sleep 1",
+      "wait 飞行模式 6",
+      "observe",
+      "tap 无线局域网",
+      "sleep 1",
+      "observe",
+      "expect 接入无线局域网"
+    ]
+  },
+  "android-settings": {
+    "description": "Android 设置冒烟：启动系统设置 → 用「向上导航」回根页（兼容停在上次子页/搜索页）→ 等「关于手机」→ 进入 → observe → 返回",
+    "variables": {
+      "bundle": "com.android.settings"
+    },
+    "steps": [
+      "launch {{bundle}}",
+      "sleep 1.5",
+      {
+        "op": "click_text 向上导航",
+        "timeout": 3,
+        "on_error": "continue",
+        "note": "子页/搜索页返回箭头（中文系统无障碍 content-desc）；根页没有，失败即跳过"
+      },
+      "sleep 0.6",
+      {
+        "op": "click_text 向上导航",
+        "timeout": 3,
+        "on_error": "continue"
+      },
+      "sleep 0.6",
+      "wait 关于手机 5",
+      "observe",
+      "click_text 关于手机",
+      "sleep 0.8",
+      "observe",
+      "back",
+      "sleep 0.5"
+    ]
+  }
+}

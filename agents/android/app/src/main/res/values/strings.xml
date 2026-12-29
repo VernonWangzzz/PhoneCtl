@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_label">phone-ctl Agent</string>
+    <string name="accessibility_desc">phone-ctl Agent 无障碍服务：读取界面节点并执行点击/滑动/输入</string>
+    <string name="ime_label">phone-ctl 输入</string>
+</resources>

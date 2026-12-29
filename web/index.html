@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhoneCtl 设备墙 · 手机控制</title>
+<link rel="icon" type="image/svg+xml" href="/web/favicon.svg?v=2">
+<link rel="stylesheet" href="/web/css/tokens.css?v=2">
+<link rel="stylesheet" href="/web/css/base.css?v=2">
+<link rel="stylesheet" href="/web/css/layout.css?v=2">
+<link rel="stylesheet" href="/web/css/devices.css?v=2">
+<link rel="stylesheet" href="/web/css/dock.css?v=2">
+<link rel="stylesheet" href="/web/css/inspector.css?v=2">
+</head>
+<body>
+<header id="topbar">
+  <span class="brand"><span class="brand-logo" id="brandLogo" aria-hidden="true"></span><span class="brand-copy"><strong class="brand-name">PhoneCtl</strong><span class="brand-sub">设备墙 · 手机控制</span></span></span>
+  <span id="connState" class="pill"><i class="dot"></i><span>未连接</span></span>
+  <span id="hint" class="muted"></span>
+
+  <input id="devSearch" class="input search" placeholder="搜索设备… ( / )" aria-label="搜索设备">
+  <select id="groupSel" class="select" title="分组"></select>
+  <button id="saveGroupBtn" class="btn ghost sm">保存分组</button>
+  <label class="sync" title="广播到勾选设备（快捷键 s）"><input type="checkbox" id="syncMode"> <span>同步模式</span></label>
+  <button id="recBtn" class="btn ghost sm">● 录制</button>
+  <span id="recInfo" class="muted small"></span>
+  <span id="syncInfo" class="muted small"></span>
+  <button id="selectAllBtn" class="btn ghost sm" title="勾选全部可见设备">全选</button>
+  <button id="clearSelBtn" class="btn ghost sm hidden" title="清空勾选">清空勾选</button>
+
+  <span class="spacer"></span>
+  <button id="refreshBtn" class="btn ghost sm" title="刷新 (r)">↻ 刷新</button>
+  <button id="moreBtn" class="btn ghost sm" title="更多（token / 显示离线 / 设计器 / 会话）" aria-haspopup="true">⋯</button>
+  <div id="moreMenu" class="hidden" role="menu">
+    <div class="tokrow">
+      <input id="token" class="input" placeholder="X-PhoneCtl-Token" aria-label="访问 token">
+      <button id="tokenConnectBtn" class="btn sm">连接</button>
+    </div>
+    <div class="sep"></div>
+    <label class="sync"><input type="checkbox" id="showOffline"> 显示离线</label>
+    <a href="/designer">UI 设计器</a>
+    <a id="agentLink" href="/agent/entry" target="_blank" rel="noopener" title="打开 PhoneCtl Agent 手机控制会话页（新标签）">Agent 会话 ↗</a>
+    <div class="sep"></div>
+    <button id="llmSettingsBtn" class="menu-item" type="button">AI 设置</button>
+    <button id="aboutBtn" class="menu-item" type="button">关于</button>
+    <button id="kbdHelpBtn" class="menu-item">快捷键（?）</button>
+    <button id="themeBtn" class="menu-item">切换浅色 / 深色</button>
+  </div>
+</header>
+
+<main>
+  <div id="clientBanner" class="hidden" aria-live="polite"></div>
+  <div id="devices" class="grid" aria-live="polite"></div>
+  <div class="hintbar" aria-label="操作提示">
+    <div class="hints">
+      <span class="tip"><span class="k">点击画面</span>真机点按</span>
+      <span class="tip"><span class="k">按住拖动</span>滑动</span>
+      <span class="tip"><span class="k">点设备名</span>开详情抽屉</span>
+      <span class="tip"><span class="k">同步模式</span>广播到勾选设备</span>
+    </div>
+    <label for="helpToggle" id="gridHelpBtn" class="btn sm ghost hint-help" role="button" tabindex="0" title="手势与快捷键说明（?）">? 操作说明</label>
+  </div>
+</main>
+
+<aside id="dock" aria-label="工作台面板">
+  <div id="dockResizer" role="separator" aria-orientation="vertical" title="拖动调整侧栏宽度（双击复位）"></div>
+  <nav class="dock-tabs" role="tablist" aria-label="面板切换">
+    <button role="tab" data-tab="flows" aria-selected="true">流程</button>
+    <button role="tab" data-tab="runs" aria-selected="false">运行</button>
+    <button role="tab" data-tab="chat" aria-selected="false">AI 对话</button>
+    <button role="tab" data-tab="scripts" aria-selected="false">脚本</button>
+    <button role="tab" data-tab="files" aria-selected="false">文件</button>
+    <button role="tab" data-tab="schedules" aria-selected="false">定时</button>
+    <button role="tab" data-tab="inspector" aria-selected="false">检查器</button>
+    <button id="dockToggle" class="btn icon ghost" title="折叠 / 展开侧栏" aria-label="折叠或展开侧栏">⇥</button>
+  </nav>
+
+  <div class="dock-panels">
+    <!-- 流程 -->
+    <section class="dock-panel active" data-panel="flows" role="tabpanel">
+      <div class="row">
+        <button id="newFlowBtn" class="btn sm ghost">＋ 新建流程</button>
+        <span class="muted small">运行目标：第一个勾选设备，否则当前设备</span>
+      </div>
+      <div id="flows" style="margin-top:8px"></div>
+      <div id="editor" class="panel hidden">
+        <h3>编辑流程</h3>
+        <input id="flowName" class="input field" placeholder="流程名">
+        <textarea id="flowJson" class="textarea" spellcheck="false" style="height:220px" placeholder='{"steps":[{"op":"observe"}]}'></textarea>
+        <div class="row" style="margin-top:6px">
+          <button id="validateFlowBtn" class="btn sm ghost">校验</button>
+          <button id="saveFlowBtn" class="btn sm">保存</button>
+          <button id="closeEditorBtn" class="btn sm ghost">关闭</button>
+        </div>
+        <div id="editMsg" class="muted small" style="margin-top:6px"></div>
+      </div>
+    </section>
+
+    <!-- 运行 -->
+    <section class="dock-panel" data-panel="runs" role="tabpanel">
+      <h3>运行时间线</h3>
+      <div id="runs" class="muted">—</div>
+    </section>
+
+    <!-- AI 对话 -->
+    <section class="dock-panel" data-panel="chat" role="tabpanel">
+      <h3>AI 对话</h3>
+      <div class="row">
+        <select id="chatTemplate" class="select" title="提示模板" style="flex:1;min-width:90px">
+          <option value="">自定义目标</option>
+          <option value="observe_all">观察全部设备</option>
+          <option value="home_all">全部回桌面</option>
+          <option value="open_settings_all">全部打开设置</option>
+        </select>
+        <select id="chatScope" class="select" title="目标范围">
+          <option value="single">当前设备</option>
+          <option value="selected">勾选设备</option>
+          <option value="all">全部设备</option>
+        </select>
+      </div>
+      <textarea id="goal" class="textarea" style="height:60px;margin-top:6px" placeholder="一句话目标，如：打开设置进入无线局域网再返回"></textarea>
+      <div class="row" style="margin-top:6px">
+        <button id="chatSendBtn" class="btn sm">发送</button>
+        <label class="sync"><input type="checkbox" id="chatDryRun"> dry-run</label>
+        <input id="chatMaxTokens" class="input" type="number" min="0" value="0" title="token 预算（0=不限）" style="width:70px">
+      </div>
+      <div id="chatLog" class="muted small" style="margin-top:6px"></div>
+    </section>
+
+    <!-- 脚本 -->
+    <section class="dock-panel" data-panel="scripts" role="tabpanel">
+      <h3>JS 脚本（Agent）</h3>
+      <select id="jsAgent" class="select field"></select>
+      <textarea id="jsSource" class="textarea" spellcheck="false" style="height:130px;margin-top:6px" placeholder="JS 源码，如 console.log('hi'); params.a * 2"></textarea>
+      <input id="jsParams" class="input field" style="margin-top:6px" placeholder='params JSON（可选），如 {"a":21}'>
+      <div class="chips">
+        <button id="jsRunBtn" class="btn sm">运行</button>
+        <button id="jsStopBtn" class="btn sm ghost">停止</button>
+        <button id="jsClearBtn" class="btn sm ghost">清空日志</button>
+        <label class="sync"><input type="checkbox" id="jsEncrypt"> 加密下发</label>
+      </div>
+      <div id="jsStatus" class="muted small" style="margin-top:6px;word-break:break-all"></div>
+      <pre id="jsLog"></pre>
+
+      <h3>群控脚本（勾选设备）</h3>
+      <textarea id="grpSource" class="textarea" spellcheck="false" style="height:100px">console.log('grp', params.n); params.n * 2</textarea>
+      <input id="grpParams" class="input field" style="margin-top:6px" value='{"n":21}'>
+      <div class="chips">
+        <button id="grpRunBtn" class="btn sm">群控运行</button>
+        <button id="grpStopBtn" class="btn sm ghost">全部停止</button>
+        <label class="sync"><input type="checkbox" id="grpEncrypt"> 加密</label>
+      </div>
+      <div id="grpStatus" class="muted small" style="margin-top:6px;word-break:break-all"></div>
+      <pre id="grpLog"></pre>
+    </section>
+
+    <!-- 文件 -->
+    <section class="dock-panel" data-panel="files" role="tabpanel">
+      <h3>设备文件（Agent）</h3>
+      <select id="fileAgent" class="select field"></select>
+      <div class="row" style="margin-top:6px">
+        <input id="filePath" class="input" placeholder="路径，如 docs" style="flex:1;min-width:0">
+        <button id="fileBrowseBtn" class="btn sm ghost">浏览</button>
+        <button id="fileUpBtn" class="btn sm ghost">上级</button>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <input type="file" id="fileUpload" multiple style="font-size:11px;max-width:150px;color:var(--mut)">
+        <button id="fileUploadBtn" class="btn sm">上传</button>
+        <label class="sync"><input type="checkbox" id="fileToGallery"> 图片传相册</label>
+      </div>
+      <div id="fileStatus" class="muted small" style="margin-top:6px;word-break:break-all"></div>
+      <div id="fileList" class="list"></div>
+      <pre id="fileLog"></pre>
+    </section>
+
+    <!-- 定时 -->
+    <section class="dock-panel" data-panel="schedules" role="tabpanel">
+      <h3>定时任务</h3>
+      <div class="row">
+        <input id="schedName" class="input" placeholder="任务名" style="flex:1;min-width:70px">
+        <select id="schedKind" class="select">
+          <option value="ai">AI</option>
+          <option value="flow">流程</option>
+        </select>
+      </div>
+      <input id="schedFlow" class="input field" style="margin-top:4px" placeholder="流程名（flow 类型必填）">
+      <input id="schedGoal" class="input field" style="margin-top:4px" placeholder="AI 目标（可空，配合模板）">
+      <input id="schedTemplate" class="input field" style="margin-top:4px" placeholder="模板：observe_all / home_all / open_settings_all">
+      <div class="row" style="margin-top:4px">
+        <input id="schedCron" class="input" placeholder="cron 如 0 9 * * *" style="flex:1;min-width:80px">
+        <input id="schedInterval" class="input" type="number" min="1" placeholder="间隔秒" style="width:78px">
+      </div>
+      <div class="chips">
+        <button id="schedSaveBtn" class="btn sm">保存任务</button>
+        <button id="schedRefreshBtn" class="btn sm ghost">刷新</button>
+        <label class="sync"><input type="checkbox" id="schedDryRun" checked> AI dry-run</label>
+      </div>
+      <div id="schedList" class="list"></div>
+      <div class="muted small" style="margin-top:6px">定时触发由 `phonectl schedule start` 进程执行；「立即执行」当前服务直接运行。</div>
+    </section>
+
+    <!-- 检查器 -->
+    <section class="dock-panel" data-panel="inspector" role="tabpanel">
+      <div class="row">
+        <select id="inspDevice" class="select" style="flex:1;min-width:120px" title="要检查的设备"></select>
+        <button id="inspLoadBtn" class="btn sm">读取页面</button>
+      </div>
+      <div id="inspStatus" class="muted small" style="margin-top:4px">选设备后点「读取页面」（GET /devices/{id}/observe）</div>
+      <div class="insp-split">
+        <div class="insp-tree" id="inspTree"></div>
+        <div class="insp-shot" id="inspShot"><img id="inspImg" alt=""><div id="inspBoxes"></div></div>
+      </div>
+      <pre id="inspProps" class="log insp-props">选一个节点看属性和选择器（点左侧树或右侧截图上的边框）</pre>
+      <div class="chips">
+        <button id="inspAddTap" class="btn sm ghost">加入流程：tap 文字</button>
+        <button id="inspAddXY" class="btn sm ghost">加入流程：tapxy</button>
+        <button id="inspCopy" class="btn sm ghost">复制选择器</button>
+      </div>
+      <div id="inspDraft" class="muted small insp-draft"></div>
+      <div id="inspOcr" class="insp-ocr"></div>
+    </section>
+  </div>
+</aside>
+
+<div id="overlay" class="backdrop"></div>
+<aside id="drawer" aria-label="设备详情"></aside>
+<div id="toasts" aria-live="polite"></div>
+<div id="llmDlg" class="modal hidden" role="dialog" aria-modal="true" aria-label="AI 设置">
+  <div class="modal-card">
+    <h3>AI 设置（LLM）</h3>
+    <div id="llmStatus" class="muted small" style="margin-bottom:8px">—</div>
+    <input id="llmKey" class="input field" type="password" autocomplete="off" placeholder="sk-...">
+    <input id="llmBase" class="input field" style="margin-top:6px" placeholder="Base URL（默认 DeepSeek 官方地址，留空即默认）">
+    <input id="llmModel" class="input field" style="margin-top:6px" placeholder="模型（默认 deepseek-chat）">
+    <div class="row" style="margin-top:10px">
+      <button id="llmSaveBtn" class="btn sm" type="button">保存</button>
+      <button id="llmCloseBtn" class="btn sm ghost" type="button">关闭</button>
+      <span class="muted small">保存在本机数据目录 llm.json（0600），不会回显明文</span>
+    </div>
+  </div>
+</div>
+<div id="wdaGuideDlg" class="modal hidden" role="dialog" aria-modal="true" aria-label="WDA 修复引导">
+  <div class="modal-card wda-guide-card">
+    <h3 id="wgTitle">WDA 修复引导</h3>
+    <div id="wgDetail" class="muted small"></div>
+    <ol id="wgSteps" class="wg-steps"></ol>
+    <div id="wgActions" class="row" style="margin-top:10px"></div>
+    <details id="wgJobBox" style="margin-top:10px">
+      <summary class="muted small">最近一次 WDA 任务 / 诊断信息</summary>
+      <pre id="wgJob" class="wg-pre"></pre>
+    </details>
+    <div class="row" style="margin-top:10px">
+      <span id="wgMeta" class="muted small"></span>
+      <span class="spacer"></span>
+      <button id="wgCloseBtn" class="btn sm ghost" type="button">关闭</button>
+    </div>
+  </div>
+</div>
+<div id="aboutDlg" class="modal hidden" role="dialog" aria-modal="true" aria-label="关于 PhoneCtl">
+  <div class="modal-card about-card">
+    <h3>关于 PhoneCtl</h3>
+    <div id="aboutInfo" class="about-grid muted small">—</div>
+    <h3 style="margin-top:12px">更新</h3>
+    <div id="aboutUpdate" class="muted small">—</div>
+    <div class="row" style="margin-top:6px">
+      <button id="aboutCheckBtn" class="btn sm" type="button">检查更新</button>
+      <button id="aboutDownloadBtn" class="btn sm" type="button" disabled title="先检查到有可用更新">下载更新</button>
+      <button id="aboutApplyBtn" class="btn sm" type="button" disabled title="先下载更新包（仅打包版可用）">安装并重启</button>
+    </div>
+    <div id="aboutUpdateMsg" class="muted small" style="margin-top:4px"></div>
+    <div class="row" style="margin-top:10px">
+      <button id="aboutCloseBtn" class="btn sm ghost" type="button">关闭</button>
+    </div>
+  </div>
+</div>
+<div id="updateBar" class="update-bar hidden"><button id="updateBtn" class="btn sm" type="button">↻ 前端已更新，点击刷新</button></div>
+<input type="checkbox" id="helpToggle" class="help-toggle" aria-hidden="true" tabindex="-1">
+<div id="kbdHelp" role="dialog" aria-modal="true" aria-label="操作说明与键盘快捷键">
+  <div class="modal-card">
+    <h3>画布操作</h3>
+    <table class="kbd-table ops-table">
+      <tr><td>点击画面</td><td>真机点按</td></tr>
+      <tr><td>按住拖动</td><td>滑动；从画面底部边缘上划 = 回主屏 / 多任务（Android 手势导航直接生效；iOS 会自动把起点吸附到底边）</td></tr>
+      <tr><td>点设备名</td><td>打开详情抽屉（全屏镜像 / Home·Back / 输入 / 截图）；双击改名</td></tr>
+      <tr><td>勾选多台</td><td>打开「同步模式」后点按/滑动广播到所有勾选设备（随机错峰 0–300ms）；Shift 点击可连选</td></tr>
+      <tr><td>卡片 ⋯ 菜单</td><td>改名 / 检查器 / 全屏画面 / WDA 修复引导 / 修复连接 / 复制设备 ID</td></tr>
+      <tr><td>卡片底部按键</td><td>Home / Back / 输入文字 / 截图 / 全屏</td></tr>
+    </table>
+    <h3 style="margin-top:14px">键盘快捷键</h3>
+    <table class="kbd-table">
+      <tr><td><span class="kbd">/</span></td><td>聚焦设备搜索框</td></tr>
+      <tr><td><span class="kbd">s</span></td><td>切换同步模式</td></tr>
+      <tr><td><span class="kbd">r</span></td><td>刷新设备</td></tr>
+      <tr><td><span class="kbd">j</span> / <span class="kbd">k</span></td><td>下 / 上一个设备</td></tr>
+      <tr><td><span class="kbd">Enter</span></td><td>打开当前设备详情抽屉</td></tr>
+      <tr><td><span class="kbd">Esc</span></td><td>关闭抽屉 / 菜单 / 本帮助</td></tr>
+      <tr><td><span class="kbd">?</span></td><td>打开本帮助</td></tr>
+    </table>
+    <div class="row" style="margin-top:10px"><label for="helpToggle" id="kbdHelpClose" class="btn sm" role="button" tabindex="0">知道了</label></div>
+  </div>
+</div>
+<script type="module" src="/web/js/main.js?v=2"></script>
+</body>
+</html>

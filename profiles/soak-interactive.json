@@ -1,0 +1,48 @@
+{
+  "_说明": [
+    "真机交互 soak 的安全流程（tools/soak-real.py --interactive 使用）：只在系统「设置」内做 启动 → 进子页 → 上/下滑动 → 返回，",
+    "全程幂等、不改任何系统设置、不碰用户 App 数据；每轮结束都回到设置根页。",
+    "用法：bash scripts/soak.sh 或 tools/soak-real.py --interactive --flow-map android=soak-android,ios=soak-ios --flows profiles/soak-interactive.json"
+  ],
+  "soak-android": {
+    "description": "Android 交互 soak：启动设置 → 用「向上导航」回根页（兼容停在上次子页/搜索页）→ 关于手机 → 上下滑动 → 返回设置根页",
+    "variables": {"bundle": "com.android.settings"},
+    "steps": [
+      "launch {{bundle}}",
+      "sleep 1.5",
+      {"op": "click_text 向上导航", "timeout": 3, "on_error": "continue", "note": "子页/搜索页返回箭头（中文系统无障碍 content-desc）；根页没有，失败即跳过"},
+      "sleep 0.6",
+      {"op": "click_text 向上导航", "timeout": 3, "on_error": "continue"},
+      "sleep 0.6",
+      "wait 关于手机 5",
+      "click_text 关于手机",
+      "sleep 0.8",
+      "observe",
+      "swipe up",
+      "sleep 0.5",
+      "swipe down",
+      "back",
+      "sleep 0.5"
+    ]
+  },
+  "soak-ios": {
+    "description": "iOS 交互 soak：启动设置 → 回根页 → 无线局域网页 → 上下滑动 → 返回设置根页",
+    "variables": {"bundle": "com.apple.Preferences"},
+    "steps": [
+      "launch {{bundle}}",
+      "sleep 2",
+      {"op": "click_text 设置", "timeout": 5, "on_error": "continue", "note": "WLAN/子页的返回按钮或根页标题；回根页"},
+      "sleep 1",
+      "wait 飞行模式 6",
+      "tap 无线局域网",
+      "sleep 1",
+      "expect 接入无线局域网",
+      "swipe up",
+      "sleep 0.5",
+      "swipe down",
+      {"op": "click_text 设置", "timeout": 5, "on_error": "continue"},
+      "sleep 1",
+      "wait 飞行模式 6"
+    ]
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "_说明": [
+    "步骤语法（一步一条，字符串或 {op, note} 两种写法）：",
+    "  launch <bundle>        启动 App 并验证前台",
+    "  tap <label>            按无障碍 label 精确点按   tapc/tapn 分别是 子串/name",
+    "  tapxy <x> <y>          按设备 point 坐标点按（控件不在无障碍树里时用这个）",
+    "  type <文本> @field     输入到 TextField（带 verify 精确读回）；不带 @field 则输入当前聚焦框",
+    "  wait <子串> [秒]       等页面出现该文案（有界，默认 6s）",
+    "  observe [期望子串]     记录控件树+截图（证据）；给了子串会顺便断言",
+    "  expect <子串>          断言当前页含该文案",
+    "  swipe <up|down|...>    一次手势（内部为 short_drag，关不掉 modal）",
+    "  back                   返回上一级",
+    "  logbox / dismisslogbox 仅 RN debug 包：检测到 LogBox 警告条才点掉，否则跳过",
+    "  sleep <秒> / log <文本>",
+    "  {{var}} 用 --var key=value 传入",
+    "示例流程默认用系统「设置」做无害冒烟；换 App 请复制流程并改 bundle、文案与坐标。"
+  ],
+  "ios-settings": {
+    "description": "iOS 设置冒烟：启动系统设置 → 回根页 → 等根页 → 点无线局域网 → 断言说明文案（幂等：已在任意子页/根页都能回到根页）",
+    "variables": {
+      "bundle": "com.apple.Preferences"
+    },
+    "steps": [
+      "launch {{bundle}}",
+      "sleep 2",
+      {
+        "op": "click_text 设置",
+        "timeout": 5,
+        "on_error": "continue",
+        "note": "WLAN/通用页的返回按钮或设置根页标题；回根页"
+      },
+      "sleep 1",
+      "wait 飞行模式 6",
+      "observe",
+      "tap 无线局域网",
+      "sleep 1",
+      "observe",
+      "expect 接入无线局域网"
+    ]
+  },
+  "android-settings": {
+    "description": "Android 设置冒烟：启动系统设置 → 回根页 → 等「关于手机」→ 进入 → 上下滑动 → 返回",
+    "variables": {
+      "bundle": "com.android.settings"
+    },
+    "steps": [
+      "launch {{bundle}}",
+      "sleep 1.5",
+      {
+        "op": "click_text 向上导航",
+        "timeout": 3,
+        "on_error": "continue",
+        "note": "子页/搜索页返回箭头；根页没有，失败即跳过"
+      },
+      "sleep 0.6",
+      "wait 关于手机 5",
+      "observe",
+      "click_text 关于手机",
+      "sleep 0.8",
+      "observe",
+      "swipe up",
+      "sleep 0.5",
+      "swipe down",
+      "back",
+      "sleep 0.5"
+    ]
+  },
+  "observe-only": {
+    "description": "只读取证：不点任何控件，连续 observe 两次（适配任意前台页面）",
+    "steps": [
+      "observe",
+      "sleep 1",
+      "observe"
+    ]
+  }
+}
