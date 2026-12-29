@@ -98,8 +98,9 @@ def test_cluster_presence_guard_and_status_across_two_replicas(postgres_dsn: str
                 assert ag.status_code == 409
                 assert ag.json()["detail"]["code"] == "agent_owned_by_other_replica"
                 assert ag.json()["detail"]["owner_replica"] == "rep-b"
-                # B 自己访问 rem-b 不触发 409（是否 404 取决于本地 driver；不应是 409 归属错误）
-                br = cb.get("/devices/rem-b/observe", headers=H())
+                # B 自己访问 rem-b 不触发 409 归属错误（查询本地已知 Agent 信息，避免 observe 等待远端响应超时）
+                br = cb.get("/agents/ag-b", headers=H())
+                assert br.status_code == 200, br.text
                 assert not (br.status_code == 409 and isinstance(br.json().get("detail"), dict))
             # WS 正常关闭 → finally 调 agent_disconnected（poll 直到清除）
             def _gone() -> bool:
