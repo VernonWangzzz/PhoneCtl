@@ -1,6 +1,6 @@
 {
   "name": "phonectl-desktop",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "PhoneCtl desktop shell (Electron)：本机控制面 + 设备墙网页窗口",
   "main": "main.js",
   "author": "PhoneCtl contributors",
