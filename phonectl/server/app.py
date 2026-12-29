@@ -1144,8 +1144,13 @@ def create_app(state: AppState, token: str = "", llm: Any = None, tenant_store: 
             if agent_id:
                 registry.unregister(agent_id)
                 if presence is not None:
+                    cleanup = asyncio.create_task(
+                        asyncio.to_thread(presence.agent_disconnected, agent_id, replica_id))
+                    cleanup.add_done_callback(lambda _t: None)
                     try:
-                        await asyncio.to_thread(presence.agent_disconnected, agent_id, replica_id)
+                        await asyncio.shield(cleanup)
+                    except asyncio.CancelledError:
+                        raise
                     except Exception:  # noqa: BLE001
                         pass
 
@@ -1305,8 +1310,14 @@ def create_app(state: AppState, token: str = "", llm: Any = None, tenant_store: 
             if agent_id:
                 agent_registry.unregister(agent_id)
                 if presence is not None:
+                    # shield：连接关闭时任务可能被立即取消；清理交给后台线程完成，避免归属记录残留
+                    cleanup = asyncio.create_task(
+                        asyncio.to_thread(presence.agent_disconnected, agent_id, replica_id))
+                    cleanup.add_done_callback(lambda _t: None)
                     try:
-                        await asyncio.to_thread(presence.agent_disconnected, agent_id, replica_id)
+                        await asyncio.shield(cleanup)
+                    except asyncio.CancelledError:
+                        raise
                     except Exception:  # noqa: BLE001
                         pass
 
