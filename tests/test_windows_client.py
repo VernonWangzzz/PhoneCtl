@@ -124,8 +124,12 @@ def test_build_windows_success(tmp_path):
     assert res.get("sha256") and len(res["sha256"]) == 64
     with zipfile.ZipFile(res["zip"]) as zf:
         assert "README.txt" in zf.namelist()
-    assert calls and calls[0]["cmd"][:3] == [str(repo / "packaging/desktop/electron/node_modules/.bin/electron-builder"), "--win", "zip"]
-    assert "--x64" in calls[0]["cmd"] and calls[0]["env"]["CSC_IDENTITY_AUTO_DISCOVERY"] == "false"
+    cmd = calls[0]["cmd"]
+    if sys.platform == "win32":
+        assert cmd[:4] == ["cmd", "/d", "/s", "/c"] and "electron-builder.cmd" in cmd[4] and "--win zip" in cmd[4]
+    else:
+        assert cmd[:3] == [str(repo / "packaging/desktop/electron/node_modules/.bin/electron-builder"), "--win", "zip"]
+    assert "--x64" in " ".join(map(str, cmd)) and calls[0]["env"]["CSC_IDENTITY_AUTO_DISCOVERY"] == "false"
     # licenses 拷进 sidecar/licenses（随 extraResources → resources/bin/licenses）
     assert (tmp_path / "dist" / "_win_stage" / "sidecar" / "licenses" / "THIRD_PARTY_LICENSES.md").is_file()
 
@@ -191,7 +195,7 @@ def test_handoff_ps1_content(tmp_path):
     # 单引号路径转义
     q = cu.handoff_ps1(target_dir=Path("C:/O'Brien/PhoneCtl"), package=Path("C:/x.zip"), wait_pids=[],
                        data_dir=tmp_path)
-    assert "C:/O''Brien/PhoneCtl" in q
+    assert str(Path("C:/O'Brien/PhoneCtl")).replace("'", "''") in q
 
 
 def test_apply_update_win_writes_ps1_and_spawns(tmp_path):
@@ -272,7 +276,7 @@ def test_electron_builder_argv_uses_cmd_on_windows(monkeypatch):
     # POSIX 直接执行 .bin/electron-builder
     monkeypatch.setattr(sys, "platform", "darwin")
     argv2 = bw.electron_builder_argv(Path("/nonexistent/repo"), "--win", "zip")
-    assert argv2[0].endswith(".bin/electron-builder") and argv2[1:] == ["--win", "zip"]
+    assert argv2[0].replace("\\", "/").endswith(".bin/electron-builder") and argv2[1:] == ["--win", "zip"]
 
 
 def test_ensure_node_modules_resolves_cmd_shim(monkeypatch, tmp_path):

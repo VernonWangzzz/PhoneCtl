@@ -144,6 +144,7 @@ def test_download_network_error_raises(monkeypatch):
 
 
 # ---------------------------------------------------------------- handoff script
+@needs_mac
 def test_handoff_script_contents(tmp_path: Path):
     s = cu.handoff_script(target_app=Path("/Applications/PhoneCtl.app"),
                           new_app=Path("/Volumes/x/PhoneCtl.app"), mount=Path("/tmp/mnt"),

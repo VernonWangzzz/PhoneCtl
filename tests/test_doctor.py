@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 import sys
+
+import pytest
 from pathlib import Path
 
 from phonectl import bins, doctor
@@ -36,8 +38,8 @@ def test_doctor_hint_for_missing_adb_and_ffmpeg(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(bins, "resolve", lambda name: None)
     res = doctor.collect_checks(_cfg(tmp_path), probe_wda=False)
     by = {c["name"]: c for c in res["checks"]}
-    assert by["android_adb"]["ok"] is False and "brew install" in by["android_adb"]["hint"]
-    assert by["ffmpeg"]["ok"] is False and by["ffmpeg"]["hint"] == "brew install ffmpeg"
+    assert by["android_adb"]["ok"] is False and ("brew install" in by["android_adb"]["hint"] or "winget" in by["android_adb"]["hint"])
+    assert by["ffmpeg"]["ok"] is False and by["ffmpeg"]["hint"] in ("brew install ffmpeg", "winget install -e --id Gyan.FFmpeg")
     assert by["android_adb"]["required"] is False  # 缺工具只是告警，不算必需项失败
     assert res["ok"] is True
 
@@ -98,6 +100,7 @@ def test_setup_uses_doctor_checks(tmp_path: Path, monkeypatch, capsys):
             "bundled_assets", "client_mode", "ios_xcrun", "wda", "vision"} <= names
 
 
+@pytest.mark.skipif(sys.platform != "darwin", reason="macOS Finder PATH 无 node 的回退查找")
 def test_find_node_when_path_missing(monkeypatch, tmp_path):
     """Finder 启动的 app PATH 只有 /usr/bin:/bin：_find_node 要能兜底找到 node（homebrew/nvm/volta）。"""
     from phonectl import doctor

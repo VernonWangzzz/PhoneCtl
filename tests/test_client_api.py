@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import stat
+import sys
 from pathlib import Path
 
 import pytest
@@ -63,7 +64,7 @@ def test_client_status_reports_missing_tools(env, monkeypatch):
     monkeypatch.setattr(bins, "resolve", lambda name: None)
     d = env["client"].get("/client/status", headers=H).json()
     by = {c["name"]: c for c in d["checks"]}
-    assert by["android_adb"]["ok"] is False and "brew install" in by["android_adb"]["hint"]
+    assert by["android_adb"]["ok"] is False and ("brew install" in by["android_adb"]["hint"] or "winget" in by["android_adb"]["hint"])
     assert by["ffmpeg"]["ok"] is False
 
 
@@ -91,7 +92,9 @@ def test_client_llm_put_writes_0600_and_hides_key(env):
     assert d["configured"] is True and d["source"] == "file" and d["key_tail"] == "abcd"
     assert "sk-secret-abcd" not in json.dumps(d)
     f = env["tmp"] / "llm.json"
-    assert f.is_file() and stat.S_IMODE(f.stat().st_mode) == 0o600
+    assert f.is_file()
+    if sys.platform != "win32":
+        assert stat.S_IMODE(f.stat().st_mode) == 0o600
     assert json.loads(f.read_text())["api_key"] == "sk-secret-abcd"
     # 再 PUT 不带 key：保留原 key，可改 model
     d2 = env["client"].put("/client/llm", headers=H, json={"api_key": "", "model": "deepseek-reasoner"}).json()
