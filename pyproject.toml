@@ -31,7 +31,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "pytest-asyncio>=0.23", "respx>=0.21"]
+dev = ["pytest>=8.0", "pytest-asyncio>=0.23", "respx>=0.21", "pyyaml>=6.0"]
 desktop = ["pyinstaller>=6.11", "pymobiledevice3>=11.83"]
 # 视觉服务（services/vision：RapidOCR + ONNX Runtime + YOLOX 推理）
 vision = ["fastapi>=0.115", "uvicorn>=0.30", "pydantic>=2.7", "pillow>=10", "numpy>=1.26", "opencv-python-headless>=4.9", "rapidocr==3.10.1", "onnxruntime>=1.20"]
