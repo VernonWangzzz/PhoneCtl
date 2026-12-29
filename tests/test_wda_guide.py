@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import sys
 import shutil as _shutil
 from pathlib import Path
 
@@ -22,6 +23,8 @@ REPO = Path(__file__).resolve().parents[1]
 UDID = "00008030-001A2B3C4D5E001E"
 TOKEN = "test-token"
 H = {"X-PhoneCtl-Token": TOKEN}
+
+pytestmark = pytest.mark.skipif(sys.platform != "darwin", reason="WDA 诊断/修复仅 macOS")
 
 
 def _state_dir(tmp_path: Path, *, config: dict | None = None, jobs: list[dict] | None = None) -> Path:

@@ -130,5 +130,5 @@ def load_flows_file(path: Any, extra_vars: dict[str, str] | None = None) -> dict
     import json
     from pathlib import Path
 
-    raw = json.loads(Path(path).read_text())
+    raw = json.loads(Path(path).read_text(encoding="utf-8"))
     return parse_flows_data(raw, extra_vars)

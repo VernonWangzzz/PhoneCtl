@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import http.server
 import json
+import sys
 import socketserver
 import threading
 from pathlib import Path
@@ -11,6 +12,9 @@ import pytest
 
 from phonectl import client_update as cu
 from phonectl import upgrade
+
+
+needs_mac = pytest.mark.skipif(sys.platform != "darwin", reason="apply_update 仅支持 macOS")
 
 
 def _manifest(tmp_path: Path, payload: bytes, *, latest: str = "9.9.9", name: str = "PhoneCtl-9.9.9.dmg",
@@ -219,6 +223,7 @@ def _prep(tmp_path: Path):
     return dmg, cur, target_dir, old_app, data
 
 
+@needs_mac
 def test_apply_update_success_flow(tmp_path: Path):
     dmg, cur, target_dir, old_app, data = _prep(tmp_path)
     fr = FakeRunner()
@@ -246,6 +251,7 @@ def test_apply_update_success_flow(tmp_path: Path):
     assert (old_app / "Contents" / "old.txt").read_text(encoding="utf-8") == "OLD-APP"
 
 
+@needs_mac
 def test_apply_update_signature_invalid_aborts_without_script(tmp_path: Path):
     dmg, cur, target_dir, old_app, data = _prep(tmp_path)
     fr = FakeRunner(verify_rc=1)
@@ -260,6 +266,7 @@ def test_apply_update_signature_invalid_aborts_without_script(tmp_path: Path):
     assert (old_app / "Contents" / "old.txt").read_text(encoding="utf-8") == "OLD-APP"
 
 
+@needs_mac
 def test_apply_update_identifier_mismatch(tmp_path: Path):
     dmg, cur, target_dir, _, data = _prep(tmp_path)
     fr = FakeRunner(new_ident="com.evil.app")
@@ -271,6 +278,7 @@ def test_apply_update_identifier_mismatch(tmp_path: Path):
     assert not (data / cu.HANDOFF_SCRIPT).exists()
 
 
+@needs_mac
 def test_apply_update_team_mismatch(tmp_path: Path):
     dmg, cur, target_dir, _, data = _prep(tmp_path)
     fr = FakeRunner(new_team="TEAMAAA", cur_team="TEAMBBB")
@@ -281,6 +289,7 @@ def test_apply_update_team_mismatch(tmp_path: Path):
     assert e.value.code == "team_mismatch"
 
 
+@needs_mac
 def test_apply_update_attach_failed(tmp_path: Path):
     dmg, cur, target_dir, _, data = _prep(tmp_path)
     fr = FakeRunner(attach_rc=1)
@@ -292,6 +301,7 @@ def test_apply_update_attach_failed(tmp_path: Path):
     assert not (data / cu.HANDOFF_SCRIPT).exists()
 
 
+@needs_mac
 def test_apply_update_no_app_in_dmg(tmp_path: Path):
     dmg, cur, target_dir, _, data = _prep(tmp_path)
 
@@ -311,12 +321,14 @@ def test_apply_update_no_app_in_dmg(tmp_path: Path):
     assert e.value.code == "no_app_in_dmg"
 
 
+@needs_mac
 def test_apply_update_missing_dmg(tmp_path: Path):
     with pytest.raises(cu.UpdateError) as e:
         cu.apply_update(tmp_path / "nope.dmg", data_dir=tmp_path, wait_pids=[])
     assert e.value.code == "dmg_not_found"
 
 
+@needs_mac
 def test_apply_update_target_not_writable(tmp_path: Path, monkeypatch):
     dmg, cur, _, _, data = _prep(tmp_path)
     fr = FakeRunner()

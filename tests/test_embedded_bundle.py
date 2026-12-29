@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+pytest.importorskip("pymobiledevice3")
+
 from phonectl import embedded_vision, pmd3
 from phonectl.config import Config
 from phonectl.devices.drivers.web import is_own_ui_url

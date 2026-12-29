@@ -24,6 +24,7 @@ def make_runner(calls: list, *, fail_on: str | None = None, png: bytes = b"\x89P
     return runner
 
 
+@pytest.mark.skipif(sys.platform != "darwin", reason="PcDriver 依赖 macOS screencapture/osascript")
 def test_pc_driver_calls_and_permission_hints(tmp_path: Path):
     calls: list = []
     drv = PcDriver(runner=make_runner(calls))

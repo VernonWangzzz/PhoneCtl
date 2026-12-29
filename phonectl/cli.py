@@ -789,7 +789,7 @@ def cmd_setup(args: argparse.Namespace, cfg: Config) -> int:
                 (data_dir / sub).mkdir(parents=True, exist_ok=True)
             if args.token:
                 tok = str(args.token)
-                (data_dir / "token").write_text(tok)
+                (data_dir / "token").write_text(tok, encoding="utf-8")
                 try:
                     os.chmod(data_dir / "token", 0o600)
                 except OSError:
@@ -816,7 +816,7 @@ def cmd_setup(args: argparse.Namespace, cfg: Config) -> int:
             token_info = {"configured": True, "created": False, "source": "args/env", "length": len(eff),
                           "head": eff[:4] + "…"}
         elif token_file.exists():
-            tok = token_file.read_text().strip()
+            tok = token_file.read_text(encoding="utf-8").strip()
             token_info = {"configured": bool(tok), "created": False, "source": "file", "length": len(tok),
                           "head": tok[:4] + "…" if tok else ""}
         else:
@@ -830,13 +830,13 @@ def cmd_setup(args: argparse.Namespace, cfg: Config) -> int:
     }
     if not args.check and initialized and required_ok:
         try:
-            exists = json.loads(setup_file.read_text()) if setup_file.exists() else {}
+            exists = json.loads(setup_file.read_text(encoding="utf-8")) if setup_file.exists() else {}
         except Exception:  # noqa: BLE001
             exists = {}
         exists.update({"version": doctor.VERSION, "initialized_at": exists.get("initialized_at") or result["checked_at"],
                        "last_setup_at": result["checked_at"], "data_dir": str(data_dir),
                        "vision_url": vision_url, "token_configured": True})
-        setup_file.write_text(json.dumps(exists, ensure_ascii=False, indent=2))
+        setup_file.write_text(json.dumps(exists, ensure_ascii=False, indent=2), encoding="utf-8")
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:
@@ -1784,11 +1784,11 @@ def cmd_flow_gen(args: argparse.Namespace, cfg: Config) -> int:
         existing = {}
         if path.exists():
             try:
-                existing = json.loads(path.read_text())
+                existing = json.loads(path.read_text(encoding="utf-8"))
             except Exception:  # noqa: BLE001
                 existing = {}
         existing[flow_dict["name"]] = {k: v for k, v in flow_dict.items() if k != "name"}
-        path.write_text(json.dumps(existing, ensure_ascii=False, indent=2))
+        path.write_text(json.dumps(existing, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"已保存到 {path}（流程名 {flow_dict['name']}）")
     return 0
 

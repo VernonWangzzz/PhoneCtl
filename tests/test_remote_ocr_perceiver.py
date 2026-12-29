@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import sys
 from pathlib import Path
 
 import httpx
@@ -58,6 +59,7 @@ def test_remote_ocr_perceiver_normalizes_bbox_and_scores(monkeypatch):
     assert p.find(obs, None, "设置") is None and len(calls) == n
 
 
+@pytest.mark.skipif(sys.platform != "darwin", reason="无 vision_url 时回退 macOS Vision OCR")
 def test_factory_uses_remote_ocr_when_vision_url_configured(tmp_path: Path):
     cfg = Config(data_root=tmp_path, templates_dir=tmp_path, profiles_dir=tmp_path,
                  vision_url="http://127.0.0.1:8850", perceive=["ocr"])

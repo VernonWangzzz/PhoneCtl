@@ -15,12 +15,12 @@ def ensure_token(cfg: Config) -> str:
         return cfg.token
     path = cfg.data_root / "token"
     if path.exists():
-        val = path.read_text().strip()
+        val = path.read_text(encoding="utf-8").strip()
         if val:
             return val
     val = secrets.token_urlsafe(24)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(val)
+    path.write_text(val, encoding="utf-8")
     try:
         os.chmod(path, stat.S_IRUSR | stat.S_IWUSR)
     except OSError:

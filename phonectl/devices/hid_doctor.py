@@ -17,7 +17,7 @@ def _wda_udid(cfg: Config) -> str:
         import json
 
         p = Path(cfg.iphone_use_state) / "config.json"
-        return str(json.loads(p.read_text()).get("udid") or "")
+        return str(json.loads(p.read_text(encoding="utf-8")).get("udid") or "")
     except Exception:  # noqa: BLE001
         return ""
 

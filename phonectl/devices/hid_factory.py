@@ -178,7 +178,7 @@ def _default_capture(entry: dict[str, Any], udid: str) -> CaptureSource:
 def _wda_configured_udid(cfg: Config) -> str:
     try:
         p = Path(cfg.iphone_use_state) / "config.json"
-        return str(json.loads(p.read_text()).get("udid") or "")
+        return str(json.loads(p.read_text(encoding="utf-8")).get("udid") or "")
     except Exception:  # noqa: BLE001
         return ""
 

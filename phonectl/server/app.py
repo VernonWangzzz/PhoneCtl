@@ -2164,7 +2164,7 @@ def create_app(state: AppState, token: str = "", llm: Any = None, tenant_store: 
         path, is_tenant = _flows_path(request, flows)
         if not path.exists():
             raise HTTPException(status_code=404, detail=f"flows file not found: {path}")
-        raw = json.loads(path.read_text())
+        raw = json.loads(path.read_text(encoding="utf-8"))
         if name not in raw:
             raise HTTPException(status_code=404, detail=f"flow not found: {name}")
         return {"name": name, "flow": raw[name], "path": ("tenant" if is_tenant else str(path))}
@@ -2196,12 +2196,12 @@ def create_app(state: AppState, token: str = "", llm: Any = None, tenant_store: 
         raw: dict[str, Any] = {}
         if path.exists():
             try:
-                raw = json.loads(path.read_text())
+                raw = json.loads(path.read_text(encoding="utf-8"))
             except Exception:  # noqa: BLE001
                 raw = {}
         raw[name] = data
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(raw, ensure_ascii=False, indent=2))
+        path.write_text(json.dumps(raw, ensure_ascii=False, indent=2), encoding="utf-8")
         return {"ok": True, "name": name, "path": ("tenant" if is_tenant else str(path))}
 
     # ---- 录制（租户录制器独立；租户录完写入租户 flows.json；名称白名单防路径穿越）----
@@ -2246,16 +2246,16 @@ def create_app(state: AppState, token: str = "", llm: Any = None, tenant_store: 
             raw: dict[str, Any] = {}
             if path.exists():
                 try:
-                    raw = json.loads(path.read_text())
+                    raw = json.loads(path.read_text(encoding="utf-8"))
                 except Exception:  # noqa: BLE001
                     raw = {}
             raw[name] = payload[name]
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(raw, ensure_ascii=False, indent=2))
+            path.write_text(json.dumps(raw, ensure_ascii=False, indent=2), encoding="utf-8")
             return {"flow": flow, "path": "tenant"}
         path = state.cfg.profiles_dir / f"{name}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(payload, ensure_ascii=False, indent=2))
+        path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
         return {"flow": flow, "path": str(path)}
 
     @app.post("/flows/{name}/run", dependencies=[Depends(auth)])
@@ -2331,7 +2331,7 @@ def create_app(state: AppState, token: str = "", llm: Any = None, tenant_store: 
         path = state.cfg.runs_dir / run_id / "report.md"
         if not path.exists():
             raise HTTPException(status_code=404, detail="report_not_found")
-        return PlainTextResponse(path.read_text(), media_type="text/markdown")
+        return PlainTextResponse(path.read_text(encoding="utf-8"), media_type="text/markdown")
 
     def _group_targets(group: str, device_ids: list[str], request: Request) -> list[str]:
         """device_ids 优先；否则查持久化分组（租户使用独立目录与设备归属校验）；都没有返回空列表。"""
@@ -2764,7 +2764,7 @@ def create_app(state: AppState, token: str = "", llm: Any = None, tenant_store: 
             return HTMLResponse("<h1>phone-ctl</h1><p>web/index.html 未生成</p>")
         # 设备墙是本地贴盘热改的前端：HTML 不缓存；资源 URL 上的 ?v= 自动换成当前 rev，
         # 这样即使浏览器里还留着旧版无 cache 头的 CSS/JS（启发式缓存），换 rev 也强制拉新文件
-        html = re.sub(r"\?v=[0-9A-Za-z._-]+", f"?v={_web_rev()}", p.read_text())
+        html = re.sub(r"\?v=[0-9A-Za-z._-]+", f"?v={_web_rev()}", p.read_text(encoding="utf-8"))
         return HTMLResponse(html, headers={"Cache-Control": "no-store"})
 
     @app.get("/agent/entry", dependencies=[Depends(auth)])
@@ -2784,7 +2784,7 @@ def create_app(state: AppState, token: str = "", llm: Any = None, tenant_store: 
         p = WEB_DIR / "designer.html"
         if not p.exists():
             return HTMLResponse("<h1>phone-ctl · UI 设计器</h1><p>web/designer.html 未生成</p>")
-        html = re.sub(r"\?v=[0-9A-Za-z._-]+", f"?v={_web_rev()}", p.read_text())
+        html = re.sub(r"\?v=[0-9A-Za-z._-]+", f"?v={_web_rev()}", p.read_text(encoding="utf-8"))
         return HTMLResponse(html, headers={"Cache-Control": "no-store"})
 
     def _web_rev() -> str:
@@ -2817,7 +2817,7 @@ def create_app(state: AppState, token: str = "", llm: Any = None, tenant_store: 
         if p.parent == (WEB_DIR / "js") and p.suffix == ".js":
             # ES module 的相对 import 解析不含 main.js 的 ?v=，这里给每个 './x.js' 也带上 rev，
             # 否则旧 HTML/旧 module 缓存会残留（曾出现新 HTML + 旧 CSS/JS 导致「? 操作说明」点了没反应）
-            text = p.read_text()
+            text = p.read_text(encoding="utf-8")
             text = re.sub(r"(\./[\w-]+\.js)(['\"])", lambda m: f"{m.group(1)}?v={_web_rev()}{m.group(2)}", text)
             return Response(content=text, media_type="application/javascript",
                             headers={"Cache-Control": "no-cache"})

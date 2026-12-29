@@ -208,7 +208,7 @@ def build_mcp(state: AppState) -> MCPServer:
 
         path = state.cfg.profiles_dir / f"{flow['name']}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps({flow["name"]: flow}, ensure_ascii=False, indent=2))
+        path.write_text(json.dumps({flow["name"]: flow}, ensure_ascii=False, indent=2), encoding="utf-8")
         return {"flow": flow, "path": str(path)}
 
     @server.tool()

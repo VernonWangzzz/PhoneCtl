@@ -177,6 +177,7 @@ def test_verify_bins_reports_missing_and_fetch_hint(tmp_path: Path):
     assert problems and "adb" in problems[0]
 
 
+@pytest.mark.skipif(sys.platform != "darwin", reason="PyInstaller 打包参数含 macOS Vision 模块")
 def test_build_pyinstaller_runtime_command_and_failure(tmp_path: Path):
     calls = []
     fake = tmp_path / "fake-pyinstaller"
@@ -279,6 +280,7 @@ def test_sign_app_adhoc_and_verify(tmp_path: Path):
     assert "Signature=adhoc" in dv.stderr
 
 
+@pytest.mark.skipif(sys.platform != "darwin", reason="notarytool / xcrun 仅 macOS")
 def test_notarize_builds_commands_and_handles_failure(tmp_path: Path):
     calls = []
 

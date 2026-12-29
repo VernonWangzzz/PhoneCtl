@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 import stat
+import sys
 from pathlib import Path
 
 import pytest
@@ -80,8 +81,10 @@ def test_write_patch_0600_and_plugin_detection(tmp_path: Path):
     chat = cfg.data_root / "chat"
     p = aw.write_patch(cfg, dsh_root=dsh_root, chat_dir=chat, mcp_url="http://127.0.0.1:8841/mcp",
                        workspace_root=chat / "workspace-root", skills_dir=cfg.profiles_dir / "skills")
-    assert p.is_file() and p.stat().st_mode & 0o777 == 0o600
-    assert stat.S_IMODE(chat.stat().st_mode) == 0o700
+    assert p.is_file()
+    if sys.platform != "win32":
+        assert p.stat().st_mode & 0o777 == 0o600
+        assert stat.S_IMODE(chat.stat().st_mode) == 0o700
     t = p.read_text(encoding="utf-8")
     assert "X-PhoneCtl-Token: tok-123" in t and "ui-phone-ctl" in t
     # 没有插件时不写 insert（例如上游 stock 运行）
@@ -107,7 +110,7 @@ def test_dsh_argv():
     argv = aw.dsh_argv("/bin/node", Path("/d/lib/bin.js"), Path("/p.yml"), 8830)
     assert argv[0] == "/bin/node" and argv[1].endswith("bin.js")
     assert argv[argv.index("--profile") + 1] == "web"
-    assert argv[argv.index("--patch") + 1] == "/p.yml"
+    assert argv[argv.index("--patch") + 1] == str(Path("/p.yml"))
     assert "--no-open" in argv and argv[argv.index("--port") + 1] == "8830"
     argv2 = aw.dsh_argv("/n", Path("/b.js"), Path("/p"), 9000, public_url="https://x/",
                         trusted_hosts=["a.example", "b.example"])

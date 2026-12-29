@@ -74,7 +74,7 @@ class EvidenceSession:
         self.entries.append(entry)
         if persist:
             self.write_json()
-            (self.out / "report.md").write_text(self.render_markdown())
+            (self.out / "report.md").write_text(self.render_markdown(), encoding="utf-8")
         return entry
 
     def finalize(self, ok: bool) -> None:
@@ -82,12 +82,12 @@ class EvidenceSession:
         self.meta["ok"] = ok
         self.meta["finished_at"] = self.finished_at
         self.write_json()
-        (self.out / "report.md").write_text(self.render_markdown())
+        (self.out / "report.md").write_text(self.render_markdown(), encoding="utf-8")
 
     def write_json(self) -> Path:
         path = self.out / "run.json"
         payload = {"schema": SCHEMA, "meta": self.meta, "entries": self.entries}
-        path.write_text(json.dumps(payload, ensure_ascii=False, indent=1))
+        path.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
         return path
 
     def render_markdown(self) -> str:
@@ -127,4 +127,4 @@ def load_run(path: str | Path) -> dict[str, Any]:
     p = Path(path)
     if p.is_dir():
         p = p / "run.json"
-    return json.loads(p.read_text())
+    return json.loads(p.read_text(encoding="utf-8"))

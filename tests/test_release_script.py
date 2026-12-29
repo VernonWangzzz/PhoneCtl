@@ -6,8 +6,12 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "release.sh"
+
+pytestmark = pytest.mark.skipif(sys.platform != "darwin", reason="release.sh 打包流程仅在 macOS 验证")
 
 _spec = importlib.util.spec_from_file_location("release_manifest", ROOT / "tools" / "release_manifest.py")
 assert _spec and _spec.loader

@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import io
 import os
+import sys
 
 import pytest
 from PIL import Image
@@ -15,6 +16,8 @@ from phonectl.flows.engine import FlowEngine
 from phonectl.flows.schema import parse_flow
 from phonectl.perceive.chain import PerceiveChain
 from phonectl.perceive.tree import TreePerceiver
+
+pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="假 adb 脚本依赖 POSIX shell")
 
 XML = """<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
 <hierarchy rotation="0">

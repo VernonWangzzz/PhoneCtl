@@ -210,7 +210,7 @@ def _devices_from_devicectl(timeout: float = 40) -> list[Device]:
             text=True,
             timeout=timeout,
         )
-        data = json.loads(Path(path).read_text())
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001
         return []
     finally:
@@ -263,7 +263,7 @@ class WdaDriver:
         """iPhone Use state/config.json 里配置的 udid（单会话单设备）。"""
         try:
             cfg_path = self.cfg.iphone_use_state / "config.json"
-            return str(json.loads(cfg_path.read_text()).get("udid") or "")
+            return str(json.loads(cfg_path.read_text(encoding="utf-8")).get("udid") or "")
         except Exception:  # noqa: BLE001
             return ""
 
@@ -367,7 +367,7 @@ class WdaDriver:
 
     def _load_last_build_at(self) -> float:
         try:
-            data = json.loads(self._cooldown_path().read_text())
+            data = json.loads(self._cooldown_path().read_text(encoding="utf-8"))
             return float(data.get("last_build_at") or 0.0)
         except Exception:  # noqa: BLE001
             return 0.0
@@ -376,7 +376,7 @@ class WdaDriver:
         try:
             p = self._cooldown_path()
             p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_text(json.dumps({"last_build_at": float(self.last_build_at)}))
+            p.write_text(json.dumps({"last_build_at": float(self.last_build_at)}), encoding="utf-8")
         except Exception:  # noqa: BLE001
             pass
 
@@ -534,7 +534,7 @@ class WdaDriver:
             return int(env_port)
         try:
             cfg_path = self.cfg.iphone_use_state / "config.json"
-            return int(json.loads(cfg_path.read_text()).get("local_port") or 18110)
+            return int(json.loads(cfg_path.read_text(encoding="utf-8")).get("local_port") or 18110)
         except Exception:  # noqa: BLE001
             return 18110
 
@@ -646,7 +646,7 @@ class WdaDriver:
                     "duration": duration, "viewport": [w, h], "fell_back": fell_back, "edge_snap": edge_snap,
                     "screen_action": first, "final": data,
                 }
-                (self.cfg.data_root / "swipe-debug.json").write_text(json.dumps(info, ensure_ascii=False, default=str)[:4000])
+                (self.cfg.data_root / "swipe-debug.json").write_text(json.dumps(info, ensure_ascii=False, default=str)[:4000], encoding="utf-8")
             except Exception:
                 pass
         self._check(data, "swipe")
@@ -760,7 +760,7 @@ class WdaDriver:
 
 def _load_iphone_use_config(state_dir: Path) -> dict[str, Any]:
     try:
-        return json.loads((Path(state_dir) / "config.json").read_text())
+        return json.loads((Path(state_dir) / "config.json").read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001
         return {}
 
@@ -803,7 +803,7 @@ def prepare_device_state_dir(cfg: Config, udid: str) -> Path:
         merged = {**base_conf, **existing, "udid": udid}
         merged["local_port"] = int(existing["local_port"])
         merged.setdefault("device_port", int(base_conf.get("device_port") or 8100))
-        cfg_path.write_text(json.dumps(merged, ensure_ascii=False, indent=2))
+        cfg_path.write_text(json.dumps(merged, ensure_ascii=False, indent=2), encoding="utf-8")
         try:
             os.chmod(cfg_path, stat.S_IRUSR | stat.S_IWUSR)
         except OSError:
@@ -816,7 +816,7 @@ def prepare_device_state_dir(cfg: Config, udid: str) -> Path:
     data["udid"] = udid
     data["local_port"] = port
     data.setdefault("device_port", 8100)
-    cfg_path.write_text(json.dumps(data, ensure_ascii=False, indent=2))
+    cfg_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     try:
         os.chmod(cfg_path, stat.S_IRUSR | stat.S_IWUSR)
     except OSError:

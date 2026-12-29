@@ -13,6 +13,8 @@ import subprocess
 
 import pytest
 
+pytest.importorskip("pymobiledevice3")
+
 from phonectl import doctor
 from phonectl.devices import coredevice_ddi as ddi
 from phonectl.devices.capture import CaptureError
