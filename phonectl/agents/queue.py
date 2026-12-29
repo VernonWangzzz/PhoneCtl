@@ -119,11 +119,13 @@ class TaskQueue:
     def resolve_device_agent(self, device_id: str) -> str | None:
         with self._lock:
             row = self._conn.execute("SELECT agent_id FROM agent_bindings WHERE device_id=?", (device_id,)).fetchone()
+            self._conn.commit()  # postgres: 结束只读事务，避免 idle in transaction 持锁
         return str(row["agent_id"]) if row else None
 
     def list_bindings(self) -> list[dict[str, Any]]:
         with self._lock:
             rows = self._conn.execute("SELECT * FROM agent_bindings ORDER BY device_id").fetchall()
+            self._conn.commit()
         return [dict(r) for r in rows]
 
     # ---- 任务 CRUD ----
@@ -168,6 +170,7 @@ class TaskQueue:
     def get(self, task_id: str) -> dict[str, Any] | None:
         with self._lock:
             row = self._conn.execute("SELECT * FROM queue_tasks WHERE id=?", (task_id,)).fetchone()
+            self._conn.commit()
         return self._row(row)
 
     def list(self, *, status: str | None = None, agent_id: str | None = None,
@@ -186,6 +189,7 @@ class TaskQueue:
             rows = self._conn.execute(
                 q + " ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?",
                 params + [max(1, min(int(limit), 500)), max(0, int(offset))]).fetchall()
+            self._conn.commit()
         return total, [r for r in (self._row(x) for x in rows) if r]
 
     def stats(self) -> dict[str, int]:
@@ -193,6 +197,7 @@ class TaskQueue:
         with self._lock:
             for r in self._conn.execute("SELECT status, COUNT(*) AS n FROM queue_tasks GROUP BY status").fetchall():
                 out[str(r["status"])] = int(r["n"])
+            self._conn.commit()
         return out
 
     def cancel(self, task_id: str) -> dict[str, Any]:
