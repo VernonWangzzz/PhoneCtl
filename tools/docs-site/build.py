@@ -192,6 +192,7 @@ blockquote{border-left:3px solid var(--accent);margin:10px 0;padding:4px 12px;co
 hr{border:0;border-top:1px solid var(--border);margin:22px 0}
 .hero{padding:48px 20px 20px;max-width:1000px;margin:0 auto}
 .hero h1{font-size:40px;margin:0 0 8px}.hero p.lead{font-size:18px;color:#c9d1d9}
+.hero .brand{display:flex;align-items:center;gap:14px}.hero .brand img{width:56px;height:56px}.hero .brand h1{margin:0}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:24px 0}
 .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px}.card h3{margin:0 0 6px;font-size:16px}.card p{margin:0;color:var(--muted);font-size:13px}
 .docs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:12px}
@@ -284,11 +285,13 @@ def _landing(lang: str, docs_meta: list[dict[str, Any]], built_at: str) -> str:
                f'<span>Generated {built_at}</span></div>')
         extra = ("<h2>Detailed docs</h2><p class='muted'>Detailed pages are currently written in Chinese; "
                  "commands, API names and code are language-neutral.</p>")
+    icon = "../favicon.svg" if lang == "en" else "favicon.svg"
     return f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>{title}</title>
+<link rel="icon" type="image/svg+xml" href="{icon}">
 <link rel="stylesheet" href="{'../' if lang == 'en' else ''}style.css"></head><body>
 <div class="hero">{nav}
-<h1>phone-ctl</h1><p class="lead">{lead}</p>
+<div class="brand"><img src="{icon}" alt=""><h1>phone-ctl</h1></div><p class="lead">{lead}</p>
 <h2>快速开始 Quick start</h2><pre><code>{html.escape(QUICKSTART)}</code></pre>
 <div class="cards">{cards}</div>
 {extra}
@@ -306,6 +309,7 @@ def build_site(out_dir: str | Path, docs_dir: str | Path | None = None) -> dict[
     (out / "docs" / "protocol").mkdir(parents=True, exist_ok=True)
     (out / "en").mkdir(parents=True, exist_ok=True)
     (out / "style.css").write_text(CSS, encoding="utf-8")
+    shutil.copyfile(ROOT / "web" / "favicon.svg", out / "favicon.svg")
     built_at = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
     metas: list[dict[str, Any]] = []
     # 顶层 docs/*.md
@@ -317,6 +321,7 @@ def build_site(out_dir: str | Path, docs_dir: str | Path | None = None) -> dict[
         depth = 1
         page = f"""<!doctype html><html lang="zh"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>{html.escape(title)} · phone-ctl</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <link rel="stylesheet" href="../style.css"></head><body><div class="layout">
 {_nav_html(depth, dest_rel, "zh")}
 <main><div class="topbar"><span>docs/{html.escape(rel)}</span><span>生成于 {built_at}</span></div>
@@ -335,6 +340,7 @@ def build_site(out_dir: str | Path, docs_dir: str | Path | None = None) -> dict[
             link_prefix = "../../"
             page = f"""<!doctype html><html lang="zh"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>{html.escape(title)} · phone-ctl</title>
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
 <link rel="stylesheet" href="../../style.css"></head><body><div class="layout">
 {nav}
 <main><div class="topbar"><span>docs/{html.escape(rel)}</span><span>生成于 {built_at}</span></div>

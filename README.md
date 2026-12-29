@@ -1,8 +1,24 @@
-# PhoneCtl
+<p align="center">
+  <img src="assets/logo-mark.svg" width="104" alt="PhoneCtl logo">
+</p>
+
+<h1 align="center">PhoneCtl</h1>
+
+<p align="center">
+  <b>开源多设备手机自动化工具链</b>
+</p>
+
+<p align="center">
+  <b>简体中文</b> · <a href="README.en.md">English</a><br>
+  <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT">
+  <img src="https://img.shields.io/badge/python-3.11%2B-3776AB.svg" alt="Python 3.11+">
+  <a href="https://github.com/VernonWangzzz/PhoneCtl/actions/workflows/ci.yml"><img src="https://github.com/VernonWangzzz/PhoneCtl/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey.svg" alt="Platforms">
+</p>
+
+---
 
 **PhoneCtl** 是一套以 Python 为核心的开源手机自动化工具链：多设备驱动（iOS / Android / PC / Web）→ 多通道感知（控件树 / OCR / 找图找色 / 目标检测 / VLM）→ 流程引擎 → 自然语言生成流程 → MCP / REST 对外提供能力。附带 Web 设备墙、Android 端 Agent APK、ESP32 HID 固件与 Electron 桌面客户端。
-
-[English summary](#english)
 
 > 使用向导：[`docs/guide.md`](docs/guide.md)　开发者指南：[`docs/developer.md`](docs/developer.md)　完整文档列表见 [`docs/`](docs/)
 
@@ -93,15 +109,3 @@ third_party/     随仓库分发的第三方源码（iPhone-use 精简副本、s
 ## 许可证
 
 本项目以 [MIT License](LICENSE) 开源。第三方组件许可见 [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md)。
-
----
-
-<a id="english"></a>
-
-## English
-
-**PhoneCtl** is an open-source phone automation toolkit written in Python: multi-device drivers (iOS / Android / PC / Web), a perception chain (accessibility tree, OCR, template matching, YOLOX detection, optional VLM), a JSON flow engine, natural-language flow generation, MCP/REST APIs, a web device wall, an Android agent APK, and an Electron desktop client.
-
-Requirements: Python 3.11+ (3.13 recommended). Install with `pip install -e ".[dev]"`, run tests with `pytest -q`, and start the control plane with `python -m phonectl serve` (or `bash scripts/start-all.sh`). See [`docs/guide.md`](docs/guide.md) and [`docs/developer.md`](docs/developer.md) for details (Chinese).
-
-Use it only on devices and apps you own or are authorized to automate. Licensed under the [MIT License](LICENSE).

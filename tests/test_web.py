@@ -143,7 +143,7 @@ def test_web_title_and_favicon_unified():
     assert "<title>PhoneCtl 设备墙 · 手机控制</title>" in html
     assert 'rel="icon"' in html and "/web/favicon.svg" in html
     svg = (WEB_DIR / "favicon.svg").read_text()
-    assert "<linearGradient" in svg and "#3b82f6" in svg and "#6366f1" in svg
+    assert "<linearGradient" in svg and "#2563EB" in svg and "#4F46E5" in svg
     designer = (WEB_DIR / "designer.html").read_text()
     assert "<title>PhoneCtl UI 设计器 · 手机控制</title>" in designer
 
