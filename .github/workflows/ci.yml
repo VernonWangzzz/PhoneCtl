@@ -101,6 +101,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+      - name: Install ffmpeg (stream pipelines)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Install package with postgres extra
         run: python -m pip install -e ".[dev,postgres]"
       - name: Pytest with real Postgres + Redis (SQLite default too)
@@ -135,4 +137,4 @@ jobs:
       - name: "Pytest (Windows platform branches: platforms.py / client_update / doctor)"
         env:
           SKIP_ANDROID: "1"
-        run: python -m pytest -q
+        run: python -m pytest -q --full-trace

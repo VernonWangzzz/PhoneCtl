@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import shutil
 
 import pytest
 from PIL import Image
@@ -67,6 +68,7 @@ def test_scrcpy_stream_consumes_frames_and_errors():
     assert s.fresh() is None
 
 
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="需要 ffmpeg")
 def test_adb_driver_uses_scrcpy_backend_first(tmp_path, monkeypatch):
     cfg = Config(data_root=tmp_path, templates_dir=tmp_path, profiles_dir=tmp_path,
                  android_stream=True, android_stream_backend="scrcpy")
@@ -104,6 +106,7 @@ def test_adb_driver_uses_scrcpy_backend_first(tmp_path, monkeypatch):
     assert created["kw"]["fps"] == 15
 
 
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="需要 ffmpeg")
 def test_adb_driver_falls_back_to_screenrecord_when_scrcpy_unavailable(tmp_path, monkeypatch):
     monkeypatch.delenv("PHONECTL_SCRCPY_SERVER", raising=False)
     cfg = Config(data_root=tmp_path, templates_dir=tmp_path, profiles_dir=tmp_path,
