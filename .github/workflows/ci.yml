@@ -137,4 +137,4 @@ jobs:
       - name: "Pytest (Windows platform branches: platforms.py / client_update / doctor)"
         env:
           SKIP_ANDROID: "1"
-        run: python -m pytest -q --full-trace
+        run: python -m pytest -q
